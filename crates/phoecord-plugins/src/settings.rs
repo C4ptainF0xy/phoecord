@@ -1563,7 +1563,7 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             SettingSpec::new(
                 "replaceText",
                 SettingKind::Bool,
-                Val::Bool(false),
+                Val::Bool(true),
                 "setting-replace-text",
             ),
             SettingSpec::new(
