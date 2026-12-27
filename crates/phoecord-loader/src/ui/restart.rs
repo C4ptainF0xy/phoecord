@@ -164,6 +164,8 @@ pub const AT_START: &[&str] = &[
     "fix_spotify_embeds",
     // Scripts of embedded pages, added when the loader starts (`hooks::frame_scripts`).
     "better_youtube_embeds",
+    // Other mods' animated badges (`hooks::badge_play`); the badges themselves are live.
+    phoecord_plugins::global_badges::PLUGIN_ID,
 ];
 
 /// The plugins of [`AT_START`] whose settings, too, are read only at start.
@@ -171,6 +173,8 @@ pub const SETTINGS_AT_START: &[&str] = &[
     phoecord_plugins::app_icon::PLUGIN_ID,
     phoecord_plugins::horizontal_server_list::PLUGIN_ID,
     phoecord_plugins::better_folders::PLUGIN_ID,
+    // `otherMods`.
+    phoecord_plugins::global_badges::PLUGIN_ID,
 ];
 
 /// The plugins the message rows ask at every draw: switched live while the rows are hooked.

@@ -6,7 +6,8 @@
 //! hosts, then runs the render. Any other picture, and any failure, is left as it was.
 //!
 //! The render and the two fields come from the structural locator (`media picture`), Windows
-//! x64, Discord 2.0.x. On with GlobalBadges.
+//! x64, Discord 2.0.x. On with GlobalBadges' `otherMods`. [`read_text`] takes addresses up to 200
+//! bytes; the longest in the badge list had 114 (12,415 badges, 2026-12-27).
 
 use super::abi::Memory;
 use super::friends_page::read_text;

@@ -4363,17 +4363,24 @@ fn install_attachment_size(
     }
 }
 
-/// GlobalBadges' animated pictures, if the plugin is on. Returns whether they play.
+/// GlobalBadges' animated pictures, if the plugin and its `otherMods` are on: PhoeCord's own badges
+/// stand still. Returns whether they play.
 fn install_badge_play(log: &Logger) -> bool {
     #[cfg(all(windows, target_arch = "x86_64"))]
     {
         use crate::hooks::badge_play;
         use phoecord_plugins::global_badges::PLUGIN_ID as ID;
-        use phoecord_transport::config::{Config, Paths};
+        use phoecord_transport::config::{Config, Paths, same_setting};
         let paths = Paths::resolve();
+        let others = |cfg: &Config| {
+            cfg.plugins.get(ID).is_some_and(|table| {
+                let mut set = table.iter();
+                set.any(|(key, v)| same_setting(key, "otherMods") && v.as_bool() == Some(true))
+            })
+        };
         // An unreadable config is already reported by the patches before this one.
         if !paths.config.is_file()
-            || !Config::load(&paths.config).is_ok_and(|cfg| cfg.is_enabled(ID))
+            || !Config::load(&paths.config).is_ok_and(|cfg| cfg.is_enabled(ID) && others(&cfg))
         {
             return false;
         }
