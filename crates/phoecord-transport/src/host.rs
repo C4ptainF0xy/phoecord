@@ -274,20 +274,29 @@ impl KvStore {
 }
 
 /// The app id of the installer's Start menu shortcut (`phoecord-installer`, `shortcut.rs`).
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 const APP_ID: &str = "PhoeCord.DiscordPhoenix";
 #[cfg(windows)]
 const SHORTCUT: &str = "Discord Phoenix (PhoeCord).lnk";
 
-/// Whether that shortcut is there: Windows drops the toasts of an app id no shortcut has.
+/// Whether that shortcut is there and carries the id: Windows drops the toasts of an app id no
+/// shortcut has, and older PhoeCord versions made shortcuts without it.
 #[cfg(windows)]
 fn start_menu_shortcut() -> bool {
     std::env::var_os("APPDATA").is_some_and(|dir| {
-        Path::new(&dir)
+        let lnk = Path::new(&dir)
             .join("Microsoft/Windows/Start Menu/Programs")
-            .join(SHORTCUT)
-            .exists()
+            .join(SHORTCUT);
+        std::fs::read(lnk).is_ok_and(|bytes| has_app_id(&bytes))
     })
+}
+
+/// Whether the bytes of a `.lnk` carry [`APP_ID`] as UTF-16, as the shell writes it (the
+/// installer's `is_branded`).
+#[cfg(any(windows, test))]
+fn has_app_id(lnk: &[u8]) -> bool {
+    let id: Vec<u8> = APP_ID.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    lnk.windows(id.len()).any(|w| w == id)
 }
 
 /// Desktop notifications (D-Bus on Linux, toasts on Windows, Notification Center on macOS).
@@ -1269,6 +1278,17 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
         assert_eq!(h2.kv_get("n"), Some(Val::Int(7)));
         assert!(dir.join("a").join("kv.json").exists());
         assert!(!dir.join("a").join("kv.json.tmp").exists());
+    }
+
+    #[test]
+    fn a_shortcut_without_the_app_id_is_not_used() {
+        let utf16 = |s: &str| -> Vec<u8> { s.encode_utf16().flat_map(u16::to_le_bytes).collect() };
+        let branded = [b"L\0\0\0".to_vec(), utf16(APP_ID), vec![0; 4]].concat();
+        assert!(has_app_id(&branded));
+        let other = [b"L\0\0\0".to_vec(), utf16("Discord.Phoenix")].concat();
+        assert!(!has_app_id(&other));
+        assert!(!has_app_id(APP_ID.as_bytes()), "UTF-16, not ASCII");
+        assert!(!has_app_id(b""));
     }
 
     #[test]
