@@ -4,6 +4,10 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+
+- Fetch: a built-in plugin can send bytes with a content type of its own.
+
 ### Fixed
 
 - Discord Canary 2.0.102242 on macOS: PhoeCord finds Discord's picture builders again, and with them the server folder grid, the element styles and the image parts of its plugins.
