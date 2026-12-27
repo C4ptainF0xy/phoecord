@@ -402,8 +402,8 @@ pub fn image_builders(ix: &Index<'_>, layout: &GpuiLayout) -> Found<ImageBuilder
     })
 }
 
-/// `fn(source, how) -> source`: how an animated picture plays. The profile header makes its banner with `source`
-/// ([`ImageBuilders::source`]) and calls it next. A small function whose one call makes the source
+/// `fn(source, how) -> source`: how an animated picture plays. The profile header makes its banner
+/// with `source` ([`ImageBuilders::source`]) and calls it next. A small function whose one call makes the source
 /// its own (`Rc::make_mut`), then one byte is written there; how the picture fits its box is set by
 /// a twin the header calls on other sources, so the first after `source` is taken.
 fn image_play(ix: &Index<'_>, source: usize) -> Found<usize> {
@@ -474,11 +474,18 @@ pub fn media_picture(ix: &Index<'_>) -> Found<MediaPicture> {
                 _ => None,
             })
         };
-        let (at, tested) = before.iter().enumerate().find_map(|(at, s)| match s.op {
-            Op::Cmp { reg, value: 1 } => Some((at, reg)),
-            _ => None,
-        })?;
-        let (component, animated) = load(tested, &before[..at])?;
+        // Loaded and compared, or compared where it is (Canary 2.0.102223).
+        let (at, (component, animated)) =
+            before.iter().enumerate().find_map(|(at, s)| match s.op {
+                Op::Cmp { reg, value: 1 } => Some((at, load(reg, &before[..at])?)),
+                Op::CmpMem {
+                    base,
+                    offset,
+                    size: 1,
+                    value: 1,
+                } => Some((at, (base, offset))),
+                _ => None,
+            })?;
         // How it plays is another byte of the same component.
         load(how, &before[at..]).filter(|&(base, _)| base == component)?;
         let scheme = steps.iter().position(
