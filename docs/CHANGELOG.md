@@ -20,6 +20,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - Android (still off by default, `FORCE_PHOENIX`): the switch patch no longer hardcodes "phoenix". It defaults to it only where the preference was never set; an explicit choice, Phoenix's own "Switch Back" button among them, is read and honoured as before. Checked with a real account without Nitro: the old client comes back after an upgrade, with no manual edit, and stays after a restart.
 
 ## [1.6.5] - 2026-12-27
+- Translate defaults to replacing supported messages from other people locally. Your own messages use a card. Turning off Translate restores the originals. Translate can also replace forwarded text and rich embed fields. If a translation appears in a card, its show-in-message action uses the cached result when available. The original can be restored from the row or toolbar.
 
 ### Added
 
