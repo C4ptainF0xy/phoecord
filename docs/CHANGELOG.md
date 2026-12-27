@@ -4,6 +4,11 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Changed
+
+- PinDMs: the category dialog has Vencord's 20 colours to click, the picked one marked; a typed hex code still works and wins over a click.
+- PinDMs: the label over an open category's first DM has a solid background, so it can be read over a name plate.
+
 ### Fixed
 
 - Discord Canary 2.0.102245 (Windows, Linux, macOS): NoAnimations works again. Discord draws an arriving message in another place now.
