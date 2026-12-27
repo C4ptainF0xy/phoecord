@@ -14,6 +14,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 - QuestMaster's title bar button is an icon left of Discord's inbox (Windows), with its name as a tooltip. Any plugin's title bar entry with an icon is drawn so.
 - The buttons under Home in the server list have the size, corners and spacing of the servers' own icons.
+- GameActivityToggle: a click draws the slash over the icon, or takes it away, instead of swapping the two at once.
 
 ### Fixed
 
