@@ -12,6 +12,7 @@ use hyper::header::{self, HeaderValue};
 use hyper::{Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use phoecord_core::Val;
+use phoecord_plugins::game_activity_toggle;
 use rustls::pki_types::ServerName;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -402,6 +403,11 @@ where
             Ok(()) = reloads.changed() => {
                 let now = app.chain.enabled_ids();
                 if now != active {
+                    let games = |on: &[String]| on.iter().any(|p| p == game_activity_toggle::PLUGIN_ID);
+                    if games(&now) != games(&active) && session.is_some() {
+                        let app = app.clone();
+                        tokio::task::spawn_blocking(move || app.sync_game_activity(session));
+                    }
                     active = now;
                     if let Some(mut p) = last_presence.clone() {
                         let r = app.on_send_as(session, &mut p);

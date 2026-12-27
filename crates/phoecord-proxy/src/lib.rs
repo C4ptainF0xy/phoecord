@@ -337,6 +337,19 @@ impl Proxy {
         self.deliver(effects);
     }
 
+    /// GameActivityToggle was switched on or off: Discord's own setting of `account` follows
+    /// ([`phoecord_plugins::game_activity_toggle::sync`]). Not an event: the chain gives none to a
+    /// plugin that is off. Blocks on the network.
+    fn sync_game_activity(&self, account: Option<u64>) {
+        use phoecord_core::ChainHost;
+        use phoecord_plugins::game_activity_toggle::{PLUGIN_ID, sync};
+        use phoecord_transport::host::ProxyHost;
+        let cfg = self.cfg();
+        let mut host = ProxyHost::new(&self.engine.shared, &cfg).acting_as(account);
+        host.begin_plugin(PLUGIN_ID);
+        sync(&mut host);
+    }
+
     /// Run sends plugins queued with `Host::emit_send` through the Send chain once and return
     /// the frames to send, in order (see [`Engine::chain_queued`]).
     pub fn chain_queued(&self, sends: Vec<(i64, Val)>) -> Vec<Val> {

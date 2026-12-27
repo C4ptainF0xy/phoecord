@@ -27,6 +27,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - CallTimer: the time is in line with the voice panel's icons.
 - ReadAllNotificationsButton says its result in the client instead of a desktop notification.
 - Windows: PhoeCord's desktop notifications no longer carry PowerShell's name where the Start menu shortcut carries PhoeCord's app id.
+- GameActivityToggle also switches Discord's own activity setting, so that your own client stops showing the game too. That setting covers every detected activity; it is turned back on only if the plugin turned it off.
 - A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.
 - Discord Canary 2.0.102237: PhoeCord finds the new sticker picker's checks for Nitro stickers (Windows, Linux), and BetterFolders finds a server's id on Linux Canary, where it was missed on 2.0.102223, 2.0.102230 and 2.0.102237. Not seen live yet.
 - Discord Canary 2.0.102242 (Windows, Linux): PhoeCord's own settings pages, the GIF and image stars, message header decorations and the phone mark on avatars work again. Discord now builds its settings pages another way. Not seen live yet.
