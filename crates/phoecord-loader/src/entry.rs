@@ -4255,8 +4255,11 @@ fn install_picture_hook(
                     // be shown.
                     let banner = on.contains(&cdn::Builder::UserBanner)
                         && (cfg.is_enabled("usrbg") || cfg.is_enabled(cdn::EDIT_USERS));
-                    let decoration =
-                        on.contains(&cdn::Builder::Decoration) && cfg.is_enabled("decor");
+                    // Both: 2.0.x asks by product number, and Decor's stand-in one would show a
+                    // broken picture where nobody swaps it.
+                    let decoration = on.contains(&cdn::Builder::Decoration)
+                        && on.contains(&cdn::Builder::Product)
+                        && cfg.is_enabled("decor");
                     if (banner || decoration) && crate::worker::in_process().is_none() {
                         crate::hooks::picture_feed::start(banner, decoration, &|l: &str| {
                             log.log(l)
