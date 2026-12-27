@@ -95,6 +95,16 @@ pub enum ModalItem {
         note: String,
         tiles: Vec<ModalTile>,
     },
+    /// Colours to pick one from, as clickable boxes, ten in a row (PinDMs). A click on the i-th
+    /// comes back as [`UiEvent::ModalAction`](crate::UiEvent::ModalAction) with `action:i`; the
+    /// modal stays open, and the host marks that box itself, so what was typed into the modal's
+    /// fields stays on screen. Not drawn by a settings page.
+    Swatches {
+        action: String,
+        /// `0xRRGGBB`.
+        colors: Vec<u32>,
+        picked: Option<usize>,
+    },
     /// An avatar from an `https` URL, round, with a decoration over it. For the side of a modal
     /// with [`ModalItem::Tiles`].
     Avatar {
@@ -269,7 +279,7 @@ impl Modal {
     /// The actions of the items that take clicks: the side pane's first, then the body's, in
     /// order. A host numbers its clicks by this list. An entry reports its action, a flag its ⓘ,
     /// a choice its bar's (`action`) and, while open, each option's (`action:i`), tiles each their
-    /// own.
+    /// own, swatches one per colour (`action:i`).
     pub fn item_actions(&self) -> Vec<String> {
         let mut actions = Vec::new();
         for item in self.side.iter().chain(&self.body) {
@@ -281,6 +291,9 @@ impl Modal {
                 ModalItem::Flag {
                     info: Some(action), ..
                 } => actions.push(action.clone()),
+                ModalItem::Swatches { action, colors, .. } => {
+                    actions.extend((0..colors.len()).map(|i| format!("{action}:{i}")));
+                }
                 ModalItem::Choice {
                     action,
                     open,
@@ -367,6 +380,9 @@ impl Modal {
                 } => long(title) || long(detail) || long(tag),
                 ModalItem::Choice { label, options, .. } => {
                     long(label) || options.len() > MAX_ROWS || options.iter().any(|o| long(o))
+                }
+                ModalItem::Swatches { action, colors, .. } => {
+                    long(action) || colors.len() > MAX_ROWS
                 }
                 ModalItem::Entry {
                     action,
@@ -491,6 +507,17 @@ mod tests {
             .button(ModalButton::new("b", "1"))
             .button(ModalButton::new("b", "2"));
         assert_eq!(buttons.check(), Err(ModalError::Duplicate("b".into())));
+    }
+
+    #[test]
+    fn each_swatch_reports_its_own_click() {
+        let modal = Modal::new("m", "t").with(ModalItem::Swatches {
+            action: "c".into(),
+            colors: vec![0x1ABC9C, 0x2ECC71],
+            picked: None,
+        });
+        assert_eq!(modal.check(), Ok(()));
+        assert_eq!(modal.item_actions(), ["c:0", "c:1"]);
     }
 
     #[test]

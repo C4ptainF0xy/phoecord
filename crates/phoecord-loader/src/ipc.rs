@@ -1340,6 +1340,12 @@ pub struct WireModal {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum WireItem {
+    Swatches {
+        action: String,
+        colors: Vec<u32>,
+        #[serde(default)]
+        picked: Option<usize>,
+    },
     Text {
         text: String,
     },
@@ -1502,6 +1508,15 @@ impl WireItem {
                     })
                     .collect(),
             },
+            ModalItem::Swatches {
+                action,
+                colors,
+                picked,
+            } => WireItem::Swatches {
+                action: action.clone(),
+                colors: colors.clone(),
+                picked: *picked,
+            },
             ModalItem::Avatar { url, decoration } => WireItem::Avatar {
                 url: url.clone(),
                 decoration: decoration.clone(),
@@ -1579,6 +1594,15 @@ impl WireItem {
                     .collect(),
             },
             WireItem::Avatar { url, decoration } => ModalItem::Avatar { url, decoration },
+            WireItem::Swatches {
+                action,
+                colors,
+                picked,
+            } => ModalItem::Swatches {
+                action,
+                colors,
+                picked,
+            },
         }
     }
 }
@@ -2086,6 +2110,11 @@ mod tests {
                 open: true,
                 options: vec!["x".into()],
                 picked: Some(0),
+            })
+            .with(phoecord_core::ModalItem::Swatches {
+                action: "color".into(),
+                colors: vec![0x1ABC9C, 0x546E7A],
+                picked: Some(1),
             });
         let wire = super::WireModal::from(&modal);
         let text = serde_json::to_string(&wire).unwrap();
