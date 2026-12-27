@@ -1388,6 +1388,28 @@ pub enum WireItem {
         #[serde(default)]
         note: Option<String>,
     },
+    Tiles {
+        title: String,
+        #[serde(default)]
+        note: String,
+        tiles: Vec<WireTile>,
+    },
+    Avatar {
+        url: String,
+        #[serde(default)]
+        decoration: Option<String>,
+    },
+}
+
+/// One of [`WireItem::Tiles`].
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WireTile {
+    pub action: String,
+    #[serde(default)]
+    pub image: Option<String>,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub selected: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1465,6 +1487,23 @@ impl WireItem {
                 info: info.clone(),
                 note: note.clone(),
             },
+            ModalItem::Tiles { title, note, tiles } => WireItem::Tiles {
+                title: title.clone(),
+                note: note.clone(),
+                tiles: tiles
+                    .iter()
+                    .map(|t| WireTile {
+                        action: t.action.clone(),
+                        image: t.image.clone(),
+                        label: t.label.clone(),
+                        selected: t.selected,
+                    })
+                    .collect(),
+            },
+            ModalItem::Avatar { url, decoration } => WireItem::Avatar {
+                url: url.clone(),
+                decoration: decoration.clone(),
+            },
             _ => return None,
         })
     }
@@ -1524,6 +1563,20 @@ impl WireItem {
                 info,
                 note,
             },
+            WireItem::Tiles { title, note, tiles } => ModalItem::Tiles {
+                title,
+                note,
+                tiles: tiles
+                    .into_iter()
+                    .map(|t| phoecord_core::ModalTile {
+                        action: t.action,
+                        image: t.image,
+                        label: t.label,
+                        selected: t.selected,
+                    })
+                    .collect(),
+            },
+            WireItem::Avatar { url, decoration } => ModalItem::Avatar { url, decoration },
         }
     }
 }

@@ -85,13 +85,42 @@ pub enum ModalItem {
         info: Option<String>,
         note: Option<String>,
     },
+    /// Pictures to pick one from, side by side in as many rows as they need, under a heading and a
+    /// muted `note` (Decor). A click on one comes back as
+    /// [`UiEvent::ModalAction`](crate::UiEvent::ModalAction) with its action; the modal stays open.
+    /// A modal with these in its body has [`Modal::side`] at the right, as the preview of what is
+    /// picked. All the tiles of a modal count against [`MAX_ROWS`]. Not drawn by a settings page.
+    Tiles {
+        title: String,
+        note: String,
+        tiles: Vec<ModalTile>,
+    },
+    /// An avatar from an `https` URL, round, with a decoration over it. For the side of a modal
+    /// with [`ModalItem::Tiles`].
+    Avatar {
+        url: String,
+        decoration: Option<String>,
+    },
+}
+
+/// One picture of [`ModalItem::Tiles`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ModalTile {
+    pub action: String,
+    /// An `https` URL; `None` shows the label instead.
+    pub image: Option<String>,
+    pub label: String,
+    pub selected: bool,
 }
 
 impl ModalItem {
-    /// Whether this is a list line ([`ModalItem::Entry`], [`ModalItem::Flag`]), counted against
-    /// [`MAX_ROWS`] instead of [`MAX_PARTS`].
+    /// Whether this is a list line ([`ModalItem::Entry`], [`ModalItem::Flag`]) or a group of
+    /// [`ModalItem::Tiles`], counted against [`MAX_ROWS`] instead of [`MAX_PARTS`].
     pub fn is_row(&self) -> bool {
-        matches!(self, ModalItem::Entry { .. } | ModalItem::Flag { .. })
+        matches!(
+            self,
+            ModalItem::Entry { .. } | ModalItem::Flag { .. } | ModalItem::Tiles { .. }
+        )
     }
 
     /// The action a click on this item reports, for those that take clicks in a modal: an
@@ -239,12 +268,16 @@ impl Modal {
 
     /// The actions of the items that take clicks: the side pane's first, then the body's, in
     /// order. A host numbers its clicks by this list. An entry reports its action, a flag its ⓘ,
-    /// a choice its bar's (`action`) and, while open, each option's (`action:i`).
+    /// a choice its bar's (`action`) and, while open, each option's (`action:i`), tiles each their
+    /// own.
     pub fn item_actions(&self) -> Vec<String> {
         let mut actions = Vec::new();
         for item in self.side.iter().chain(&self.body) {
             match item {
                 ModalItem::Entry { action, .. } => actions.push(action.clone()),
+                ModalItem::Tiles { tiles, .. } => {
+                    actions.extend(tiles.iter().map(|t| t.action.clone()));
+                }
                 ModalItem::Flag {
                     info: Some(action), ..
                 } => actions.push(action.clone()),
@@ -303,7 +336,11 @@ impl Modal {
         }
         let too_many = |items: &[ModalItem]| {
             let rows = items.iter().filter(|i| i.is_row()).count();
-            rows > MAX_ROWS || items.len() - rows > MAX_PARTS
+            let tiles = items.iter().map(|i| match i {
+                ModalItem::Tiles { tiles, .. } => tiles.len(),
+                _ => 0,
+            });
+            rows.max(tiles.sum()) > MAX_ROWS || items.len() - rows > MAX_PARTS
         };
         if too_many(&self.body) || too_many(&self.side) || self.buttons.len() > MAX_PARTS {
             return Err(ModalError::TooMany);
@@ -316,6 +353,15 @@ impl Modal {
                 ModalItem::Text(t) | ModalItem::Muted(t) | ModalItem::Alert(t) => long(t),
                 ModalItem::Field { label, .. } => long(label),
                 ModalItem::Image { url, .. } => long(url),
+                ModalItem::Avatar { url, decoration } => {
+                    long(url) || decoration.as_deref().is_some_and(long)
+                }
+                ModalItem::Tiles { title, note, tiles } => {
+                    let tile = |t: &ModalTile| {
+                        long(&t.label) || long(&t.action) || t.image.as_deref().is_some_and(long)
+                    };
+                    long(title) || long(note) || tiles.iter().any(tile)
+                }
                 ModalItem::Row {
                     title, detail, tag, ..
                 } => long(title) || long(detail) || long(tag),

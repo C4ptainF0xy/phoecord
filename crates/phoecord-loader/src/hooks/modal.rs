@@ -32,6 +32,7 @@
 //! thread that may lead to one ([`watch`]) asks for the next frames, and [`redraw_if_wanted`]
 //! marks the root view dirty once the flag is up.
 
+mod gallery;
 mod listing;
 mod scrollbar;
 
@@ -423,6 +424,8 @@ pub unsafe fn scrim(
     // SAFETY (both calls): forwarded from the caller's contract.
     let panel = if listing::fits(view) {
         unsafe { listing::panel(builders, view) }
+    } else if gallery::fits(view) {
+        unsafe { gallery::panel(builders, view) }
     } else {
         unsafe { form(builders, mem, view, inputs) }
     }?;
@@ -447,7 +450,7 @@ pub unsafe fn scrim(
     unsafe { block(builders, shade, Some(click), &[panel]) }
 }
 
-/// The panel of any other modal than a [`listing`].
+/// The panel of any other modal than a [`listing`] or a [`gallery`].
 ///
 /// # Safety
 /// As [`scrim`].
