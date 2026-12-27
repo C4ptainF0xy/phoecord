@@ -4250,13 +4250,17 @@ fn install_picture_hook(
                 // data for a picture nobody swaps.
                 if swap {
                     cdn::mark_hooked(&model, &on);
-                    // On a proxy launch USRBG runs in the proxy: its banners come over the pipe
-                    // (#978). The proxy also learns this way that EditUsers' banners can be shown.
-                    if on.contains(&cdn::Builder::UserBanner)
-                        && (cfg.is_enabled("usrbg") || cfg.is_enabled(cdn::EDIT_USERS))
-                        && crate::worker::in_process().is_none()
-                    {
-                        crate::hooks::picture_feed::start(&|l: &str| log.log(l));
+                    // On a proxy launch USRBG and Decor run in the proxy: their pictures come over
+                    // the pipe (#978). The proxy also learns this way that EditUsers' banners can
+                    // be shown.
+                    let banner = on.contains(&cdn::Builder::UserBanner)
+                        && (cfg.is_enabled("usrbg") || cfg.is_enabled(cdn::EDIT_USERS));
+                    let decoration =
+                        on.contains(&cdn::Builder::Decoration) && cfg.is_enabled("decor");
+                    if (banner || decoration) && crate::worker::in_process().is_none() {
+                        crate::hooks::picture_feed::start(banner, decoration, &|l: &str| {
+                            log.log(l)
+                        });
                     }
                 }
                 true

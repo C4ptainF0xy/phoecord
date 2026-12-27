@@ -85,6 +85,7 @@ pub const NAMES: &[&str] = &[
     "picture_url_channel_icon",
     "picture_url_guild_icon",
     "picture_url_decoration",
+    "picture_url_product",
     "picture_attachment_url",
     "element_group",
     "element_style_default",
