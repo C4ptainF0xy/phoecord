@@ -45,6 +45,8 @@ pub const MENU_TIME: &str = "local_time";
 const MENU_LABEL: &str = "menu-local-time";
 /// The string for someone who set no zone.
 pub const NO_ZONE: &str = "local-time-none";
+/// What a click says when the service could not be asked.
+const NO_ANSWER: &str = "local-time-no-answer";
 const KV_OVERRIDES: &str = "overrides";
 /// How long a looked-up zone (or "none") is trusted.
 const TTL: Duration = Duration::from_secs(3600);
@@ -331,6 +333,10 @@ pub struct TimezoneDb {
     state: Shared<State>,
 }
 
+/// TimezoneDB could not be asked.
+#[derive(Debug)]
+struct NoAnswer;
+
 impl TimezoneDb {
     pub fn new() -> TimezoneDb {
         TimezoneDb::with_state(Shared::default())
@@ -365,18 +371,18 @@ impl TimezoneDb {
         }
     }
 
-    /// The service's zone for `user`, from the cache or the network; `None` when unknown, paused
-    /// or the lookup failed.
-    fn look_up(&self, host: &mut dyn Host, user: u64) -> Option<String> {
+    /// The service's zone for `user`, from the cache or the network; `None` when the user set none.
+    /// `Err` when the lookup failed or is paused after a failure.
+    fn look_up(&self, host: &mut dyn Host, user: u64) -> Result<Option<String>, NoAnswer> {
         {
             let st = self.state.lock();
             if let Some(f) = st.found.get(&user)
                 && f.at.elapsed() < TTL
             {
-                return f.zone.clone();
+                return Ok(f.zone.clone());
             }
             if st.paused_until.is_some_and(|t| Instant::now() < t) {
-                return None;
+                return Err(NoAnswer);
             }
         }
         let url = format!("https://{API_HOST}/api/user/{user}");
@@ -387,12 +393,12 @@ impl TimezoneDb {
             Ok(r) => {
                 host.log(&format!("TimezoneDB answered {}", r.status));
                 self.pause();
-                return None;
+                return Err(NoAnswer);
             }
             Err(e) => {
                 host.log(&format!("TimezoneDB: {e}"));
                 self.pause();
-                return None;
+                return Err(NoAnswer);
             }
         };
         self.state.lock().found.put(
@@ -402,7 +408,7 @@ impl TimezoneDb {
                 at: Instant::now(),
             },
         );
-        zone
+        Ok(zone)
     }
 
     fn pause(&self) {
@@ -416,17 +422,22 @@ impl TimezoneDb {
         let mine = read_mine(host);
         let own = mine.iter().find(|(id, _)| *id == user).map(|(_, z)| z);
         let zone = match own {
-            Some(zone) => Some(zone.clone()),
+            Some(zone) => Ok(Some(zone.clone())),
             None if opts.look_up => self.look_up(host, user),
-            None => None,
+            None => Ok(None),
         };
         self.state.lock().mine = mine;
-        let time = zone.and_then(|zone| {
+        let time = zone.map(|zone| {
+            let zone = zone?;
             let time = clock_text(&zone, jiff::Timestamp::now(), opts.h24)?;
             Some(format!("{time} ({zone})"))
         });
         let title = host.t(MENU_LABEL, &[]);
-        let text = time.unwrap_or_else(|| host.t(NO_ZONE, &[]));
+        let text = match time {
+            Ok(Some(time)) => time,
+            Ok(None) => host.t(NO_ZONE, &[]),
+            Err(NoAnswer) => host.t(NO_ANSWER, &[]),
+        };
         host.notify(&title, &text);
     }
 
@@ -437,7 +448,7 @@ impl TimezoneDb {
             let Some(user) = self.state.lock().queue.front().copied() else {
                 return;
             };
-            self.look_up(host, user);
+            let _ = self.look_up(host, user);
             self.state.lock().queue.retain(|u| *u != user);
         }
     }
@@ -503,7 +514,12 @@ impl TimezoneDb {
             .map(|(_, z)| z.clone());
         let (zone, from) = match own {
             Some(z) => (Some(z), "your list"),
-            None if opts.look_up => (self.look_up(host, user), "TimezoneDB"),
+            None if opts.look_up => match self.look_up(host, user) {
+                Ok(zone) => (zone, "TimezoneDB"),
+                Err(NoAnswer) => {
+                    return "TimezoneDB does not answer. Try again in a few minutes.".into();
+                }
+            },
             None => (None, "your list"),
         };
         match zone {
@@ -888,6 +904,19 @@ mod tests {
         assert_eq!(title, "Local time");
         assert!(text.ends_with(" (Europe/Berlin)"), "{text}");
         assert_eq!(click(78).1, "no timezone set");
+    }
+
+    #[test]
+    fn a_failed_lookup_is_not_told_as_no_timezone() {
+        let p = TimezoneDb::new();
+        let url = format!("https://{API_HOST}/api/user/77");
+        let mut h = Rec::default().answer_fetch("GET", &url, 500, "{}");
+        // The second one is within the pause.
+        for _ in 0..2 {
+            p.tell(&mut h, 77, Opts::read(&Rec::default()));
+            assert!(h.notes.last().unwrap().1.contains("does not answer"));
+        }
+        assert_eq!(h.fetch_calls.len(), 1);
     }
 
     #[test]

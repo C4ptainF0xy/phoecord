@@ -14,6 +14,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 - TypingIndicator: somebody you unblocked or stopped ignoring elsewhere while Discord was disconnected shows as typing again without a restart.
 - MessageLinkEmbeds: with several accounts, a preview one account loaded is no longer shown to another that cannot read the channel, and a link one could not read is asked for again by the other.
+- TimezoneDB: when the service does not answer, "Local time" says so instead of "no timezone set".
 - A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.
 - Discord Canary 2.0.102237: PhoeCord finds the new sticker picker's checks for Nitro stickers (Windows, Linux), and BetterFolders finds a server's id on Linux Canary, where it was missed on 2.0.102223, 2.0.102230 and 2.0.102237. Not seen live yet.
 
