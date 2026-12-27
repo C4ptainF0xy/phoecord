@@ -1,6 +1,7 @@
 # Decor: the window that picks your decoration.
 decor-menu = Dekoracja awatara (Decor)…
 decor-title = Zmień dekorację
+decor-loading = Wczytywanie dekoracji…
 decor-yours = Twoje dekoracje
 decor-none = Brak
 decor-apply = Zastosuj

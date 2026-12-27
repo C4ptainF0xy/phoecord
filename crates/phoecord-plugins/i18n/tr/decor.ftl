@@ -1,6 +1,7 @@
 # Decor: the window that picks your decoration.
 decor-menu = Avatar süsü (Decor)…
 decor-title = Süsü değiştir
+decor-loading = Süsler yükleniyor…
 decor-yours = Süslerin
 decor-none = Yok
 decor-apply = Uygula

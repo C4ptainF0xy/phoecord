@@ -1,6 +1,7 @@
 # Decor: the window that picks your decoration.
 decor-menu = Avatar decoration (Decor)…
 decor-title = Change Decoration
+decor-loading = Loading the decorations…
 decor-yours = Your decorations
 decor-none = None
 decor-apply = Apply

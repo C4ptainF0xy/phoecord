@@ -297,6 +297,8 @@ pub struct Decor {
     clock: Clock,
     state: Shared<State>,
     picker: Shared<picker::Picker>,
+    /// Changes when the user opens or closes the window: an answer asked for before is not shown.
+    window: std::sync::atomic::AtomicU64,
 }
 
 impl Decor {
@@ -330,6 +332,7 @@ impl Decor {
             clock,
             state: Shared::default(),
             picker: Shared::default(),
+            window: Default::default(),
         }
     }
 
