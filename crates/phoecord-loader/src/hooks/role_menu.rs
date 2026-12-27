@@ -228,6 +228,14 @@ fn clicked(value: [u64; 3]) -> Option<(Entry, u64, u64)> {
     Some((entry, value[1], value[2]))
 }
 
+/// Whether "View Permissions" has a window to open. In process this one draws it, from the
+/// permissions this process knows (`known`). With the proxy the proxy draws it from its own, which
+/// saw every `READY`; this process may have started to listen after it (the first start of a
+/// build), so a role the names know (`named`, their names come from the proxy too) is enough.
+fn viewable(known: bool, named: bool, in_process: bool) -> bool {
+    known || (named && !in_process)
+}
+
 /// The element id of `entry` in a menu.
 fn element_id(entry: Entry) -> &'static str {
     match entry {
@@ -243,7 +251,7 @@ pub use install::{Parts, Workspace, prepare};
 
 #[cfg(all(native_hooks, target_arch = "x86_64"))]
 mod install {
-    use super::{Added, ID, click_of, clicked, element_id, insert, last, record};
+    use super::{Added, ID, click_of, clicked, element_id, insert, last, record, viewable};
     use crate::hook::{HookError, HookSet};
     use crate::hooks::element::intern;
     use crate::hooks::guard::{Breaker, LogFn};
@@ -513,7 +521,9 @@ mod install {
         // A plugin can be switched off while the client runs.
         let cfg = engine.cfg();
         let on = |id: &str| cfg.is_enabled(id);
-        let (before, after) = entries(facts.as_ref(), server.is_some(), editable, on);
+        let in_process = crate::worker::in_process().is_some();
+        let permissions = viewable(server.is_some(), facts.is_some(), in_process);
+        let (before, after) = entries(facts.as_ref(), permissions, editable, on);
         let (Some(before), Some(after)) = (made(before), made(after)) else {
             if !state.logged.swap(true, Ordering::Relaxed) {
                 (state.log)(&format!("{ID}: a role menu's entry is in no known form"));
@@ -739,6 +749,15 @@ mod tests {
             click: (0x4000, 0x5000),
             id: element_id(Entry::CopyColor),
         }
+    }
+
+    #[test]
+    fn view_permissions_needs_a_role_the_window_s_process_knows() {
+        // With the proxy the names are enough; in process only the permissions themselves.
+        assert!(viewable(false, true, false));
+        assert!(!viewable(false, true, true));
+        assert!(viewable(true, false, false) && viewable(true, false, true));
+        assert!(!viewable(false, false, false) && !viewable(false, false, true));
     }
 
     #[test]
