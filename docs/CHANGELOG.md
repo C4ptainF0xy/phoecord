@@ -6,6 +6,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ### Added
 
+- Decor: "Avatar decoration (Decor)…" in your own user menu opens Vencord's "Change Decoration" window: Decor's presets and your own decorations as pictures, with a preview on your avatar. It asks you to sign in to Decor through Discord first; nothing is sent before that click.
 - Fetch: a built-in plugin can send bytes with a content type of its own.
 
 ### Fixed
