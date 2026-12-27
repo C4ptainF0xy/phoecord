@@ -32,6 +32,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - GlobalBadges: badges of other mods are in Discord's own row of badges, with its tooltip, instead of a section of their own under it.
 - GlobalBadges: badges of other mods are in Discord's own row of badges, with its tooltip, instead of a section of their own under it. Animated ones play (Windows).
 - Decor: decorations show again when PhoeCord starts Discord through its proxy, as it does on Discord 2.0; the client was never told of them. Your own shows a few seconds after the start.
+- Decor (Windows): decorations show again when PhoeCord starts Discord through its proxy, as it does on Discord 2.0; the client was never told of them. Your own shows a few seconds after the start.
 - A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.
 - Discord Canary 2.0.102237: PhoeCord finds the new sticker picker's checks for Nitro stickers (Windows, Linux), and BetterFolders finds a server's id on Linux Canary, where it was missed on 2.0.102223, 2.0.102230 and 2.0.102237. Not seen live yet.
 - Discord Canary 2.0.102242 (Windows, Linux): PhoeCord's own settings pages, the GIF and image stars, message header decorations and the phone mark on avatars work again. Discord now builds its settings pages another way. Not seen live yet.
