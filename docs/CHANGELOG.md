@@ -16,6 +16,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - MessageLinkEmbeds: with several accounts, a preview one account loaded is no longer shown to another that cannot read the channel, and a link one could not read is asked for again by the other.
 - TimezoneDB: when the service does not answer, "Local time" says so instead of "no timezone set".
 - SpoilerMode: with Nitro a message of up to 4000 characters goes out behind its spoiler, where one over 2000 was sent without it. The length is counted as Discord counts it, so a text full of emoji is not wrapped past the limit.
+- FixEmbeds: links you send in code or in `<>` stay as you typed them; they get no embed anyway.
 - A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.
 - Discord Canary 2.0.102237: PhoeCord finds the new sticker picker's checks for Nitro stickers (Windows, Linux), and BetterFolders finds a server's id on Linux Canary, where it was missed on 2.0.102223, 2.0.102230 and 2.0.102237. Not seen live yet.
 
