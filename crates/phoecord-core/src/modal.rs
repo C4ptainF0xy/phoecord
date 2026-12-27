@@ -218,7 +218,7 @@ pub enum ModalError {
     TooLong,
     /// Two fields or two buttons share an id.
     Duplicate(String),
-    /// An image whose URL is not `https`, or whose size is zero or above [`MAX_IMAGE_SIDE`].
+    /// A picture whose URL is not `https`, or an image whose size is zero or above [`MAX_IMAGE_SIDE`].
     BadImage,
 }
 
@@ -394,6 +394,12 @@ impl Modal {
             ModalItem::Entry {
                 icon: Some(url), ..
             } => bad_url(url),
+            ModalItem::Tiles { tiles, .. } => {
+                tiles.iter().filter_map(|t| t.image.as_deref()).any(bad_url)
+            }
+            ModalItem::Avatar { url, decoration } => {
+                bad_url(url) || decoration.as_deref().is_some_and(bad_url)
+            }
             _ => false,
         });
         if bad_image {
@@ -507,6 +513,38 @@ mod tests {
         ] {
             let bad = Modal::new("m", "t").image(url, w, h);
             assert_eq!(bad.check(), Err(ModalError::BadImage), "{url} {w}x{h}");
+        }
+    }
+
+    #[test]
+    fn the_pictures_of_tiles_and_avatars_must_be_https() {
+        const GOOD: &str = "https://cdn.discordapp.com/a.png";
+        const BAD: &str = "http://cdn.discordapp.com/a.png";
+        let tiles = |image: Option<&str>| ModalItem::Tiles {
+            title: String::new(),
+            note: String::new(),
+            tiles: vec![ModalTile {
+                action: "a".into(),
+                image: image.map(str::to_string),
+                label: "l".into(),
+                selected: false,
+            }],
+        };
+        let avatar = |url: &str, decoration: Option<&str>| ModalItem::Avatar {
+            url: url.into(),
+            decoration: decoration.map(str::to_string),
+        };
+        let check = |item| Modal::new("m", "t").with_side(item).check();
+        for good in [
+            tiles(None),
+            tiles(Some(GOOD)),
+            avatar(GOOD, None),
+            avatar(GOOD, Some(GOOD)),
+        ] {
+            assert_eq!(check(good), Ok(()));
+        }
+        for bad in [tiles(Some(BAD)), avatar(BAD, None), avatar(GOOD, Some(BAD))] {
+            assert_eq!(check(bad), Err(ModalError::BadImage));
         }
     }
 
