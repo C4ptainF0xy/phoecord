@@ -4,6 +4,8 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [1.6.6] - 2026-12-27
+
 ### Added
 
 - Decor: "Avatar decoration (Decor)…" in your own user menu opens Vencord's "Change Decoration" window: Decor's presets and your own decorations as pictures, with a preview on your avatar. It asks you to sign in to Decor through Discord first; nothing is sent before that click.
