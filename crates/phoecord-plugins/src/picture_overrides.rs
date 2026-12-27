@@ -230,7 +230,7 @@ impl PictureOverrides {
     }
 
     /// The override of the decoration [`decoration_sku`] gave the product number `sku`.
-    // ponytail: hashes every override on a decoration of ours; a map by number if Decor's users in
+    // Hashes every override on a decoration of ours: worth a map by number if Decor's users in
     // sight ever reach the thousands.
     pub fn decoration_of_sku(&self, sku: u64) -> Option<String> {
         if sku >> 48 != 0 {
