@@ -273,6 +273,23 @@ impl KvStore {
     }
 }
 
+/// The app id of the installer's Start menu shortcut (`phoecord-installer`, `shortcut.rs`).
+#[cfg(windows)]
+const APP_ID: &str = "PhoeCord.DiscordPhoenix";
+#[cfg(windows)]
+const SHORTCUT: &str = "Discord Phoenix (PhoeCord).lnk";
+
+/// Whether that shortcut is there: Windows drops the toasts of an app id no shortcut has.
+#[cfg(windows)]
+fn start_menu_shortcut() -> bool {
+    std::env::var_os("APPDATA").is_some_and(|dir| {
+        Path::new(&dir)
+            .join("Microsoft/Windows/Start Menu/Programs")
+            .join(SHORTCUT)
+            .exists()
+    })
+}
+
 /// Desktop notifications (D-Bus on Linux, toasts on Windows, Notification Center on macOS).
 pub fn desktop_notify(title: &str, body: &str) {
     // Only that there was one: it may quote a message (KeywordNotify), and users post this log.
@@ -282,12 +299,14 @@ pub fn desktop_notify(title: &str, body: &str) {
     }
     let (title, body) = (title.to_string(), body.to_string());
     std::thread::spawn(move || {
-        if let Err(e) = notify_rust::Notification::new()
-            .appname("PhoeCord")
-            .summary(&title)
-            .body(&body)
-            .show()
-        {
+        let mut toast = notify_rust::Notification::new();
+        toast.appname("PhoeCord").summary(&title).body(&body);
+        // Without an app id Windows shows the toast as PowerShell's.
+        #[cfg(windows)]
+        if start_menu_shortcut() {
+            toast.app_id(APP_ID);
+        }
+        if let Err(e) = toast.show() {
             tracing::warn!("notification failed: {e}");
         }
     });
