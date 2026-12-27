@@ -1039,6 +1039,7 @@ pub fn watch_theme(
     } else {
         crate::ui::theme_hint::note_theme(paints(&state.theme));
         crate::ui::spotify_player::note_theme(&state.theme);
+        crate::ui::lists::note_theme(&state.theme);
         // The theme's `[elements]` rules: their hooks go in now, or once the locators ran.
         #[cfg(native_hooks)]
         crate::hooks::element_rules::apply(&state.theme, &log);
@@ -1254,6 +1255,7 @@ fn show_theme(state: &ThemeState, log: &Logger) {
     }
     crate::ui::theme_hint::note_theme(paints(&theme));
     crate::ui::spotify_player::note_theme(&theme);
+    crate::ui::lists::note_theme(&theme);
     // Over the user's CSS too: the panels' veil while something moves behind the client.
     let theme = &crate::backdrop::dress(&theme, state.look);
     #[cfg(native_hooks)]
