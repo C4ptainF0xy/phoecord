@@ -15,7 +15,7 @@
 //! nothing: it went on showing you the game. A switch of the plugin therefore also turns off
 //! Discord's own setting, as Vencord's button does ("Share my activity",
 //! `PreloadedUserSettings.status.show_current_game`), and the client follows it ([`sync`], called
-//! by the proxy). That setting covers every detected activity, not games alone. It is turned on
+//! by the proxy, on a switch and after each `READY`). That setting covers every detected activity, not games alone. It is turned on
 //! again with the plugin's switch only if the plugin turned it off ([`KV_HID`]): someone who
 //! shares nothing anyway keeps it so.
 
@@ -93,8 +93,10 @@ fn set_sharing(host: &mut dyn Host, on: bool) -> Result<bool, String> {
 }
 
 /// Brings Discord's setting in line with the plugin's switch, for the account of `host`. Called
-/// when the switch changed, also to off, which the plugin itself is not told. Calls have to come
-/// one at a time, each with a host that reads the switch as it is by then.
+/// when the switch changed, also to off, which the plugin itself is not told, and after each
+/// `READY`: the switch may have changed while the account was not connected. Calls have to come
+/// one at a time, each with a host that reads the switch as it is by then. A plugin that is off and
+/// hid nothing for the account makes no request.
 pub fn sync(host: &mut dyn Host) {
     let (Some(me), Some(hide)) = (host.self_id(), host.plugin_enabled(PLUGIN_ID)) else {
         return;

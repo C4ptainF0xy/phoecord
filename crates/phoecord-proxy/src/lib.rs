@@ -68,6 +68,9 @@ pub struct Stats {
 /// Local payloads kept for a gateway connection that is busy. A plugin may make a hundred at once
 /// (ReadAllNotificationsButton's acks, MessageLogger after a bulk deletion).
 const LOCALS: usize = 1024;
+/// How long [`Proxy::spawn_game_activity_sync`] waits for a session: `SESSION_POLLS` of these.
+const SESSION_POLL: Duration = Duration::from_millis(500);
+const SESSION_POLLS: u32 = 60;
 
 /// A server → client payload made here, for the gateway connections.
 #[derive(Clone, Debug)]
@@ -340,9 +343,25 @@ impl Proxy {
         self.deliver(effects);
     }
 
-    /// GameActivityToggle was switched on or off: Discord's own setting of `account` follows
-    /// ([`phoecord_plugins::game_activity_toggle::sync`]). Not an event: the chain gives none to a
-    /// plugin that is off. Blocks on the network.
+    /// [`Proxy::sync_game_activity`] beside the gateway's task. Right after `READY` the client may
+    /// have made no request as `account` yet, so there is no session to call as: waited for.
+    fn spawn_game_activity_sync(self: &Arc<Self>, account: Option<u64>) {
+        let proxy = self.clone();
+        tokio::spawn(async move {
+            for _ in 0..SESSION_POLLS {
+                if proxy.net.has_session(account) {
+                    break;
+                }
+                tokio::time::sleep(SESSION_POLL).await;
+            }
+            let _ = tokio::task::spawn_blocking(move || proxy.sync_game_activity(account)).await;
+        });
+    }
+
+    /// Discord's own activity setting of `account` follows GameActivityToggle's switch
+    /// ([`phoecord_plugins::game_activity_toggle::sync`]): called when it was switched and after
+    /// each `READY`. Not an event: the chain gives none to a plugin that is off. Blocks on the
+    /// network.
     fn sync_game_activity(&self, account: Option<u64>) {
         use phoecord_core::ChainHost;
         use phoecord_plugins::game_activity_toggle::{PLUGIN_ID, sync};
@@ -353,6 +372,10 @@ impl Proxy {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let cfg = self.cfg();
+        // Safe mode reads every plugin as off, which is not the user switching it off.
+        if cfg.held {
+            return;
+        }
         let mut host = ProxyHost::new(&self.engine.shared, &cfg).acting_as(account);
         host.begin_plugin(PLUGIN_ID);
         sync(&mut host);
