@@ -127,6 +127,8 @@ pub struct Proxy {
     /// Servers the gateway never carried that were fetched over REST ([`Proxy::complete_guild`]):
     /// each is asked once per account, and the answer (`None` when it failed) is kept.
     completed: std::sync::Mutex<Completed>,
+    /// Held by [`Proxy::sync_game_activity`].
+    game_activity: std::sync::Mutex<()>,
     pub stats: Stats,
     /// The dev console's token for this start (also in `dev-token` in the data folder).
     pub dev_token: String,
@@ -204,6 +206,7 @@ impl Proxy {
             force_decode,
             recorder: std::sync::OnceLock::new(),
             completed: std::sync::Mutex::new(std::collections::HashMap::new()),
+            game_activity: std::sync::Mutex::new(()),
             stats: Stats::default(),
             dev_token,
         }))
@@ -344,6 +347,11 @@ impl Proxy {
         use phoecord_core::ChainHost;
         use phoecord_plugins::game_activity_toggle::{PLUGIN_ID, sync};
         use phoecord_transport::host::ProxyHost;
+        // Before the config is read: of two quick clicks the last has to win.
+        let _one = self
+            .game_activity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let cfg = self.cfg();
         let mut host = ProxyHost::new(&self.engine.shared, &cfg).acting_as(account);
         host.begin_plugin(PLUGIN_ID);

@@ -93,13 +93,9 @@ fn set_sharing(host: &mut dyn Host, on: bool) -> Result<bool, String> {
 }
 
 /// Brings Discord's setting in line with the plugin's switch, for the account of `host`. Called
-/// when the switch changed, also to off, which the plugin itself is not told.
+/// when the switch changed, also to off, which the plugin itself is not told. Calls have to come
+/// one at a time, each with a host that reads the switch as it is by then.
 pub fn sync(host: &mut dyn Host) {
-    // One at a time, each reading the switch as it is by then: of two quick clicks the last wins.
-    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _one = ONE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let (Some(me), Some(hide)) = (host.self_id(), host.plugin_enabled(PLUGIN_ID)) else {
         return;
     };
