@@ -1,6 +1,8 @@
 //! GameActivityToggle: while on, your status does not show the game you are playing
-//! (Vencord: GameActivityToggle). Other activities (Spotify, the custom status, Rich Presence of
-//! type Listening, Watching, Streaming, Competing) stay.
+//! (Vencord: GameActivityToggle). From what is sent it strips the "Playing" activities alone: the
+//! other types (Listening, Watching, Streaming, Competing, the custom status) stay, what other
+//! PhoeCord plugins add among them. Which of those the client itself still puts in while its own
+//! setting (below) is off is up to the client, and has not been checked.
 //!
 //! The client says who you are in two gateway frames, identify (`op 2`, `d.presence`) and
 //! presence update (`op 3`, `d`), see [`crate::presence`]. Both lose their `type 0` ("Playing")
