@@ -322,6 +322,10 @@ where
                         if name.as_deref() == Some("READY") && !app.engine.missing_guilds(session).is_empty() {
                             app.complete_missing_guilds(session);
                         }
+                        // The switch may have changed while this account was not connected.
+                        if name.as_deref() == Some("READY") && session.is_some() {
+                            app.spawn_game_activity_sync(session);
+                        }
                         t.chain = lap(&mut at);
                         sends = d.sends;
                         let out = match to_client(d.drop, d.changed || app.force_decode, d.payload, d.extra) {
@@ -405,8 +409,7 @@ where
                 if now != active {
                     let games = |on: &[String]| on.iter().any(|p| p == game_activity_toggle::PLUGIN_ID);
                     if games(&now) != games(&active) && session.is_some() {
-                        let app = app.clone();
-                        tokio::task::spawn_blocking(move || app.sync_game_activity(session));
+                        app.spawn_game_activity_sync(session);
                     }
                     active = now;
                     if let Some(mut p) = last_presence.clone() {
