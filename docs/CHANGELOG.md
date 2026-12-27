@@ -9,6 +9,10 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - **BetterFolders** is back, now as in Vencord: an open server folder shows its servers in a column of its own beside the server list, and the column goes when no folder is open. Vencord's settings close the other folders when you open one, close all on Home or on a server without a folder, open a server's folder when you go to it, and more. Off by default, needs a restart of Discord. With HorizontalServerList on there is no column: the row shows an open folder's servers itself.
 - phoecord.dev has a new look: a phoenix of fire on the home and download pages, drawn in the browser. It burns down to embers as you scroll and rises again at the end. A download button burns when it is pressed and is born again, while the file already downloads. The popular plugins show what they do. A button stops the fire, with reduced motion nothing moves, and a device too slow for the fire gets a still picture.
 
+### Fixed
+
+- A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.
+
 ## [1.6.4] - 2026-12-26
 
 ### Added
