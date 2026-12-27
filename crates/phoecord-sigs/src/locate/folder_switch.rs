@@ -164,16 +164,16 @@ fn server_id(ix: &Index<'_>, open: isize) -> Found<isize> {
     one("a server's id in the folder drawer", &found)
 }
 
-/// The fields of pointers just loaded that `steps` compare with register `id`, before it is
-/// written again.
+/// The fields of pointers just loaded that `steps` compare with what register `id` holds before
+/// the first of them.
+///
+/// It is followed along the branches: Linux Canary builds (seen from 2.0.102223 to 2.0.102237) lay
+/// the lone server's tile out between the load and the search, and reuse the id's register there.
 fn compared(ix: &Index<'_>, steps: &[Step], id: Reg) -> Vec<isize> {
     use iced_x86::{Mnemonic, OpKind};
-    let kept = steps
-        .iter()
-        .position(|step| step.writes & 1 << id != 0)
-        .unwrap_or(steps.len());
+    let ids = holding(ix.isa, steps, id);
     let mut found = Vec::new();
-    for pair in steps[..kept].windows(2) {
+    for (at, pair) in steps.windows(2).enumerate() {
         let (Op::Load {
             reg: server,
             size: 8,
@@ -196,12 +196,12 @@ fn compared(ix: &Index<'_>, steps: &[Step], id: Reg) -> Vec<isize> {
             (OpKind::Register, OpKind::Memory) => insn.op0_register(),
             _ => continue,
         };
-        let is = |reg: iced_x86::Register, number: Reg| {
-            reg.is_gpr64() && reg.number() == usize::from(number)
-        };
+        let base = insn.memory_base();
         let field = insn.memory_displacement64();
-        if is(other, id)
-            && is(insn.memory_base(), server)
+        if other.is_gpr64()
+            && ids[at + 1] & 1 << other.number() != 0
+            && base.is_gpr64()
+            && base.number() == usize::from(server)
             && insn.memory_index() == iced_x86::Register::None
             && SERVER.contains(&field)
             && field % 8 == 0
@@ -284,5 +284,28 @@ mod tests {
             fields(load, [0x4D, 0x39, 0xA2, 0x08, 0x01, 0, 0]),
             [0isize; 0]
         );
+    }
+
+    /// Linux Canary 2.0.102237: the lone server's tile, which returns, lies between the load of
+    /// the open id and the search for it, and takes the id's register.
+    #[test]
+    fn a_servers_id_is_found_past_a_tile_that_takes_the_open_ones_register() {
+        let fields = |before: &[u8]| {
+            let mut code = before.to_vec();
+            code.extend([
+                0x48, 0x8B, 0x34, 0x11, // mov rsi, [rcx + rdx]
+                0x4C, 0x39, 0xB6, 0x10, 0x01, 0, 0, // cmp [rsi + 0x110], r14
+                0xC3,
+            ]);
+            check(code, |ix, steps| compared(ix, steps, 14))
+        };
+        let clear = [0x45, 0x31, 0xF6]; // xor r14d, r14d
+        // jne over the tile; xor r14d, r14d; ret
+        let tile = [&[0x75, 0x04][..], &clear, &[0xC3]].concat();
+        assert_eq!(fields(&tile), [0x110]);
+        // The same write where the search does come after it.
+        let falls = [&[0x75, 0x03][..], &clear].concat();
+        assert_eq!(fields(&falls), [0isize; 0]);
+        assert_eq!(fields(&clear), [0isize; 0]);
     }
 }
