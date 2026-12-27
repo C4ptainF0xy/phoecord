@@ -106,8 +106,9 @@ pub enum Surface {
     Dot { tone: Tone, size: f32 },
     /// A thin diagonal line from the top right to the bottom left of a `size` px square, drawn
     /// over its siblings (out of the flow, at the parent's top left): the red slash over a
-    /// switched-on icon, as Vencord's SilentMessageToggle and SilentTyping draw it.
-    Slash { tone: Tone, size: f32 },
+    /// switched-on icon, as Vencord's SilentMessageToggle and SilentTyping draw it. `reach` is how
+    /// much of it is drawn, 0 to 1 from the top right.
+    Slash { tone: Tone, size: f32, reach: f32 },
     /// A solid, round-cornered fill of the tone behind a mark that needs one (a white icon on a
     /// light background).
     Backing(Tone),
@@ -306,9 +307,14 @@ impl Node {
         Node::stack(Axis::Row, 0.0, Vec::new()).surface(Surface::Dot { tone, size })
     }
 
-    /// A [`Surface::Slash`] of `size` px in `tone`.
+    /// A whole [`Surface::Slash`] of `size` px in `tone`.
     pub fn slash(tone: Tone, size: f32) -> Node {
-        Node::stack(Axis::Row, 0.0, Vec::new()).surface(Surface::Slash { tone, size })
+        Node::slash_to(tone, size, 1.0)
+    }
+
+    /// A [`Surface::Slash`] on its way: `reach` of it.
+    pub fn slash_to(tone: Tone, size: f32, reach: f32) -> Node {
+        Node::stack(Axis::Row, 0.0, Vec::new()).surface(Surface::Slash { tone, size, reach })
     }
 
     /// The box's [`Boxed`]; `None` for text.
