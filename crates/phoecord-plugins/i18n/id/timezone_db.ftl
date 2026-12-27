@@ -5,3 +5,4 @@ setting-look-up = Tanyakan zona waktu pengguna ke TimezoneDB
 # The user menu's entry; the loader writes "<this>: 14:05" or "<this>: <no timezone set>"
 menu-local-time = Waktu lokal
 local-time-none = zona waktu belum diatur
+local-time-no-answer = TimezoneDB tidak menjawab. Coba lagi beberapa menit lagi.
