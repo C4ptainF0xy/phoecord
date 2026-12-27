@@ -83,4 +83,4 @@ From the trial to something a user can install.
 
 | Task | What | Who | Status |
 |:--|:--|:--|:--|
-| **5.5.1** | Can PhoeCord work in Discord for iPhone: is Phoenix in the app, is there a bridge as on Android, how our code gets in, which hooks iOS leaves without a jailbreak, what a user has to do. The answer: go on or stop, in [`ai/ios-facts.md`](ai/ios-facts.md) | jinjer | in review: changing the app is "stop, for now"; through our proxy on a computer the untouched app works in the old client, Phoenix not tried |
+| **5.5.1** | Can PhoeCord work in Discord for iPhone: is Phoenix in the app, is there a bridge as on Android, how our code gets in, which hooks iOS leaves without a jailbreak, what a user has to do. The answer: go on or stop, in [`ai/ios-facts.md`](ai/ios-facts.md) | jinjer | ✅ closed (2026-12-27): changing the app is "stop, for now"; through our proxy on a computer the untouched app works in the old client, Phoenix not tried |
