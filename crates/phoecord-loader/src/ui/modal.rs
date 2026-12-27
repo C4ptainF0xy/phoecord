@@ -277,6 +277,8 @@ impl Modals {
                 let Some(action) = top.modal.item_actions().get(n).cloned() else {
                     return false;
                 };
+                mark_swatch(&mut self.open[at].modal, &action);
+                let top = &self.open[at];
                 self.out.push(Outgoing::Action {
                     plugin: top.plugin.clone(),
                     modal: top.modal.id.clone(),
@@ -422,6 +424,26 @@ impl Modals {
             reason,
         });
         self.version += 1;
+    }
+}
+
+/// Marks the swatch `action` names (`action:i`) as the picked one. Done here, not by the plugin
+/// opening its modal again: that would blank the modal's text fields.
+fn mark_swatch(modal: &mut Modal, action: &str) {
+    for item in modal.side.iter_mut().chain(&mut modal.body) {
+        if let ModalItem::Swatches {
+            action: name,
+            colors,
+            picked,
+        } = item
+            && let Some(i) = action
+                .strip_prefix(name.as_str())
+                .and_then(|rest| rest.strip_prefix(':'))
+                .and_then(|i| i.parse::<usize>().ok())
+                .filter(|&i| i < colors.len())
+        {
+            *picked = Some(i);
+        }
     }
 }
 
@@ -931,6 +953,33 @@ mod tests {
         );
         assert!(!m.click(click_key(seq + 1, Slot::Item(0))), "a stale key");
         assert!(m.take_outgoing().is_empty());
+    }
+
+    #[test]
+    fn a_clicked_swatch_is_marked_and_what_was_typed_stays() {
+        let mut m = Modals::new();
+        let modal = Modal::new("c", "Colour")
+            .field("name", "Name")
+            .with(ModalItem::Swatches {
+                action: "swatch".into(),
+                colors: vec![0x1ABC9C, 0x2ECC71],
+                picked: None,
+            });
+        m.open("p", modal).unwrap();
+        let seq = m.top().unwrap().seq;
+        m.typed(seq, "name", "Work");
+        assert!(m.click(click_key(seq, Slot::Item(1))));
+        assert_eq!(names(&m.take_outgoing()), ["action swatch:1"]);
+        let view = m.top().unwrap();
+        assert_eq!(view.seq, seq, "the same modal, not one opened again");
+        assert_eq!(view.body[0].typed, "Work");
+        assert!(matches!(
+            view.body[1].item,
+            ModalItem::Swatches {
+                picked: Some(1),
+                ..
+            }
+        ));
     }
 
     #[test]
