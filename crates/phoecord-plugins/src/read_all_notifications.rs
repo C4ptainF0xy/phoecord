@@ -36,6 +36,7 @@
 //! tells you the result in a notification.
 
 use crate::commands::{Kept, Subcommand, invocation, is_interaction, kept_answer};
+use crate::outside::{self, Toast, ToastKind};
 use crate::quest_master::parse_iso;
 use crate::state::{Shared, dispatch_data, private_channels};
 use phoecord_core::plugin::TIMER_EVENT;
@@ -738,6 +739,21 @@ impl Default for ReadAllNotificationsButton {
     }
 }
 
+/// Says `text` in the client; only a client that draws no toasts gets a desktop notification.
+fn say(host: &mut dyn Host, text: String) {
+    let done = text == "Nothing unread." || text.ends_with(" as read.");
+    let toast = Toast {
+        kind: if done {
+            ToastKind::Success
+        } else {
+            ToastKind::Wait
+        },
+        text,
+        title: TITLE.into(),
+    };
+    outside::toast_or_notify(host, &toast);
+}
+
 impl Plugin for ReadAllNotificationsButton {
     fn manifest(&self) -> &Manifest {
         &self.manifest
@@ -766,7 +782,7 @@ impl Plugin for ReadAllNotificationsButton {
                 if entry == BUTTON {
                     let reads = self.reads.of(host.self_id());
                     let said = mark_all(host, &reads);
-                    host.notify(TITLE, &said);
+                    say(host, said);
                 }
             }
             Event::RestRequest {
@@ -797,7 +813,7 @@ impl Plugin for ReadAllNotificationsButton {
                 if d.str_at(&["tag"]) == Some(NEXT) {
                     let reads = self.reads.of(host.self_id());
                     if let Some(said) = round(host, &reads, false) {
-                        host.notify(TITLE, &said);
+                        say(host, said);
                     }
                 }
             }

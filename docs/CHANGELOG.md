@@ -25,6 +25,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - FixEmbeds, `fixReceived`: on Windows, when PhoeCord runs through its proxy, as on Discord 2.0, the mirrors are asked only about links in the channel on screen, as intended; they were asked about every channel's.
 - FixEmbeds: links you send in code or in `<>` stay as you typed them; they get no embed anyway.
 - CallTimer: the time is in line with the voice panel's icons.
+- ReadAllNotificationsButton says its result in the client instead of a desktop notification.
 - A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.
 - Discord Canary 2.0.102237: PhoeCord finds the new sticker picker's checks for Nitro stickers (Windows, Linux), and BetterFolders finds a server's id on Linux Canary, where it was missed on 2.0.102223, 2.0.102230 and 2.0.102237. Not seen live yet.
 - Discord Canary 2.0.102242 (Windows, Linux): PhoeCord's own settings pages, the GIF and image stars, message header decorations and the phone mark on avatars work again. Discord now builds its settings pages another way. Not seen live yet.
