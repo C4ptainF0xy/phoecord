@@ -17,9 +17,9 @@
 //! nothing: it went on showing you the game. A switch of the plugin therefore also turns off
 //! Discord's own setting, as Vencord's button does ("Share my activity",
 //! `PreloadedUserSettings.status.show_current_game`), and the client follows it ([`sync`], called
-//! by the proxy, on a switch and after each `READY`). That setting covers every detected activity, not games alone. It is turned on
-//! again with the plugin's switch only if the plugin turned it off ([`KV_HID`]): someone who
-//! shares nothing anyway keeps it so.
+//! by the proxy, on a switch and after each `READY`). That setting covers every detected activity,
+//! not games alone. It is turned on again with the plugin's switch only if the plugin turned it off
+//! ([`KV_HID`]): someone who shares nothing anyway keeps it so.
 
 use crate::outside::{self, Toast, ToastKind};
 use crate::presence::{self, PLAYING, carries_presence};
