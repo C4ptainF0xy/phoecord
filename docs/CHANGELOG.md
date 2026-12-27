@@ -4,6 +4,10 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Changed
+
+- PermissionsViewer and BetterRoleDot (Windows, Linux): "View Permissions" and "Copy Role Color" are in a role's right-click menu, instead of a shield and colour dots beside a profile's roles.
+
 ### Fixed
 
 - Discord Canary 2.0.102242 on macOS: PhoeCord finds Discord's picture builders again, and with them the server folder grid, the element styles and the image parts of its plugins.

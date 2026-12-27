@@ -945,7 +945,7 @@ fn hide_deleted_actions(
     }
 }
 
-/// BetterRoleContext's entries in the client's role menus, if the user switched it on, from the
+/// The entries in the client's role menus, if a plugin that has one there is on, from the
 /// structural `role menus` layout. A miss leaves the client's own menus. Returns whether the
 /// detours are in place.
 fn install_role_menus(
@@ -962,7 +962,7 @@ fn install_role_menus(
         let Ok(cfg) = Config::load(&Paths::resolve().config) else {
             return false;
         };
-        if !cfg.is_enabled(id) || crate::hooks::skip::skipped("role_menu") {
+        if !role_menu::wanted(&cfg) || crate::hooks::skip::skipped("role_menu") {
             return false;
         }
         let off = |why: &str| {
@@ -1024,6 +1024,7 @@ fn install_role_menus(
         };
         match installed {
             Ok(()) => {
+                role_menu::set_in_place();
                 log.log(&format!("{id}: on in the role menus ({found:x?})"));
                 true
             }
