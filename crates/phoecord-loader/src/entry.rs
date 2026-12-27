@@ -528,6 +528,7 @@ fn analyze(log: &Logger) -> Option<Report> {
             patched |= install_avatar_zoom(log, sigs, text, &v);
             patched |= install_picture_hook(log, sigs, text, &v);
             patched |= install_attachment_size(log, sigs, text, &v);
+            patched |= install_badge_play(log);
         }
         patched |= install_view_wraps(log, sigs, text, &v);
         if patches {
@@ -4358,6 +4359,68 @@ fn install_attachment_size(
     #[cfg(not(target_arch = "x86_64"))]
     {
         let _ = (log, sigs, text, v);
+        false
+    }
+}
+
+/// GlobalBadges' animated pictures, if the plugin is on. Returns whether they play.
+fn install_badge_play(log: &Logger) -> bool {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    {
+        use crate::hooks::badge_play;
+        use phoecord_plugins::global_badges::PLUGIN_ID as ID;
+        use phoecord_transport::config::{Config, Paths};
+        let paths = Paths::resolve();
+        // An unreadable config is already reported by the patches before this one.
+        if !paths.config.is_file()
+            || !Config::load(&paths.config).is_ok_and(|cfg| cfg.is_enabled(ID))
+        {
+            return false;
+        }
+        let found = match crate::structural::layouts().map(|l| &l.media_picture) {
+            Some(Ok(found)) => *found,
+            Some(Err(e)) => {
+                log.log(&format!("{ID}: animated badges stand still ({e})"));
+                return false;
+            }
+            None => {
+                log.log(&format!(
+                    "{ID}: animated badges stand still (no structural locators on this build)"
+                ));
+                return false;
+            }
+        };
+        // SAFETY: a null module name returns the host exe's base, mapped for the life of the
+        // process.
+        let base = unsafe { GetModuleHandleW(std::ptr::null()) } as usize;
+        let hook_log: crate::hooks::guard::LogFn =
+            std::sync::Arc::new(|l: &str| Logger::from_env().log(l));
+        let installed = match crate::hook::global().lock() {
+            // SAFETY: the layout is the unique match of its locator in this image.
+            Ok(mut set) => {
+                set.install_new(|set| unsafe { badge_play::prepare(set, base, found, hook_log) })
+            }
+            Err(_) => {
+                log.log(&format!(
+                    "{ID}: animated badges stand still (hook set poisoned)"
+                ));
+                return false;
+            }
+        };
+        match installed {
+            Ok(()) => {
+                log.log(&format!("{ID}: animated badges play"));
+                true
+            }
+            Err(e) => {
+                log.log(&format!("{ID}: animated badges stand still ({e})"));
+                false
+            }
+        }
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64")))]
+    {
+        let _ = log;
         false
     }
 }
