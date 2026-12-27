@@ -10,6 +10,11 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - phoecord.dev has a new look: a phoenix of fire on the home and download pages, drawn in the browser. It burns down to embers as you scroll and rises again at the end. A download button burns when it is pressed and is born again, while the file already downloads. The popular plugins show what they do. A button stops the fire, with reduced motion nothing moves, and a device too slow for the fire gets a still picture.
 - Phase 5, 5.5.1: a first look at iOS, nothing to install yet. Discord's iPhone app cannot be changed on the user's side for now; its traffic can go through PhoeCord on a computer in the same network ([`ios-facts.md`](phase-5/ai/ios-facts.md)).
 
+### Changed
+
+- QuestMaster's title bar button is an icon left of Discord's inbox (Windows), with its name as a tooltip. Any plugin's title bar entry with an icon is drawn so.
+- The buttons under Home in the server list have the size, corners and spacing of the servers' own icons.
+
 ### Fixed
 
 - A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.

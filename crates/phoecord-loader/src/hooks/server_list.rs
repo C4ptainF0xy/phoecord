@@ -28,8 +28,8 @@ use crate::hooks::hover_card::{self, Tip};
 use crate::hooks::kit_draw::{KitDraw, surface_style};
 use crate::hooks::menu_sink::{Item, MenuSink};
 use crate::hooks::pending_redraw::PendingRedraws;
-use crate::hooks::style::{Length, Style};
-use crate::ui::kit::{Axis, Node, Press, Size, Surface, Tone};
+use crate::hooks::style::{Edges, Length, Style};
+use crate::ui::kit::{Axis, Node, Press, RAIL_BUTTON, Size, Surface, Tone};
 use phoecord_core::MenuKind;
 use phoecord_transport::menu::MenuClick;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -82,11 +82,13 @@ pub fn buttons_of(items: Vec<Item>) -> Vec<Button> {
 /// refresh thread, never the UI thread.
 pub type Texts = Box<dyn Fn(&str, &str) -> Option<String> + Send + Sync>;
 
-/// ReadAllNotificationsButton: a round icon button, as Vencord's sits among the servers.
+/// ReadAllNotificationsButton: an icon button, as Vencord's sits among the servers.
 const READ_ALL: &str = "read_all_notifications_button";
 
 /// The prefix of a button's tooltip hover group (the button's place follows).
 const TIP_GROUP: &str = "phoecord-rail-tip";
+/// The room between two buttons, and between Home and the first.
+const RAIL_GAP: f32 = 8.0;
 /// The tooltip's width: within the server list's.
 const TIP_WIDTH: f32 = 72.0;
 
@@ -124,7 +126,7 @@ fn tip_top(text: &str) -> f32 {
 /// Where the tooltip sits in a server row, whose edges cut off what reaches past them: over its
 /// button.
 fn row_tip_top(text: &str) -> f32 {
-    (crate::ui::kit::ICON_BUTTON + tip_top(text)) / 2.0
+    (RAIL_BUTTON + tip_top(text)) / 2.0
 }
 
 /// Whether an entry is being drawn for the server list in a row ([`crate::hooks::server_row`]).
@@ -135,7 +137,7 @@ fn in_row() -> bool {
     false
 }
 
-/// The `index`th button as a kit node, and the name its tooltip shows. Every button is a round
+/// The `index`th button as a kit node, and the name its tooltip shows. Every button is a
 /// [`Surface::RailIcon`], as wide as the list's own icons, so none is wider than the list:
 /// the plugin's icon when it names one (Read All has its own), else the first words of its text
 /// ([`compact`]). The tooltip carries the full label.
@@ -149,7 +151,7 @@ pub fn node(index: usize, b: &Button) -> (Node, Option<String>) {
     let inner = match icon {
         Some(path) => Node::Icon {
             path,
-            size: 18.0,
+            size: 20.0,
             color: crate::hooks::icon_colour::rest(),
             text: if b.plugin == READ_ALL {
                 "\u{2713}\u{2713}".into()
@@ -372,6 +374,8 @@ pub unsafe fn decorate(
                         } else {
                             tip_top(text)
                         },
+                        side: RAIL_BUTTON,
+                        beside: false,
                     },
                 )
             },
@@ -382,7 +386,12 @@ pub unsafe fn decorate(
     let column = Block {
         style: Style {
             width: (!row).then_some(Length::Fraction(1.0)),
-            ..surface_style(Surface::Centered, axis, if row { 8.0 } else { 4.0 })
+            // The list's own gap between two icons; under the buttons the client leaves its own.
+            padding: (!row).then_some(Edges {
+                top: RAIL_GAP,
+                ..Edges::all(0.0)
+            }),
+            ..surface_style(Surface::Centered, axis, RAIL_GAP)
         },
         children: &drawn,
         ..Block::default()
@@ -681,7 +690,7 @@ mod tests {
     }
 
     #[test]
-    fn every_rail_button_is_a_round_icon_never_a_wide_pill() {
+    fn every_rail_button_is_an_icon_never_a_wide_pill() {
         for b in [
             button("friends", "Friend Requests", Some("UserCircle")),
             button("indicators", "12 online\n340 servers", None),

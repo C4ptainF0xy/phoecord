@@ -95,7 +95,7 @@ pub enum Surface {
     Tip { above: f32, left: f32 },
     /// [`Surface::IconButton`] filled with the tone: a switch that is on.
     IconSwitch(Tone),
-    /// A round button of the server list, as wide as the list's own icons are tall.
+    /// A button of the server list, a rounded square of [`RAIL_BUTTON`] px as the list's own icons.
     RailIcon,
     /// Layout: the children centred across a column.
     Centered,
@@ -156,6 +156,9 @@ pub const TYPING_LIFT: f32 = 6.0;
 pub const TYPING_INDENT: f32 = 16.0;
 /// The side of a [`Surface::IconButton`].
 pub const ICON_BUTTON: f32 = 32.0;
+
+/// The side of a [`Surface::RailIcon`]: that of a server's icon.
+pub const RAIL_BUTTON: f32 = 40.0;
 /// How wide a [`Surface::Tip`] is.
 pub const TIP_WIDTH: f32 = 260.0;
 
