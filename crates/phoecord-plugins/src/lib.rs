@@ -3349,6 +3349,12 @@ pub const I18N: &[(&str, &str, &str)] = &[
         "id",
         include_str!("../i18n/id/silent_message_toggle.ftl"),
     ),
+    ("decor", "en", include_str!("../i18n/en/decor.ftl")),
+    ("decor", "ru", include_str!("../i18n/ru/decor.ftl")),
+    ("decor", "pl", include_str!("../i18n/pl/decor.ftl")),
+    ("decor", "es", include_str!("../i18n/es/decor.ftl")),
+    ("decor", "tr", include_str!("../i18n/tr/decor.ftl")),
+    ("decor", "id", include_str!("../i18n/id/decor.ftl")),
     (
         "game_activity_toggle",
         "en",

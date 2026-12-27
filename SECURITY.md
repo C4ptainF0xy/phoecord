@@ -57,6 +57,8 @@ An installed PhoeCord updates itself from this repository's GitHub Releases (tas
 
 To let plugins call Discord's API the way the client does (`Host::rest`), the proxy keeps the `Authorization` header of your own client's latest API request **in memory only**: never written to disk or logs, never handed to a plugin (plugins get only the answer), dropped after 30 minutes without client traffic or when Discord answers 401. Calls go only to the Discord API host your client uses. Outside calls (`Host::fetch`) never carry it.
 
+One plugin keeps a sign-in of its own: if you sign in to Decor in its window, Decor's token is stored in plain text in `plugins/decor/kv.json` in PhoeCord's data folder until you log out there. It is sent to Decor's server alone and never logged. Whoever can read your files can change your Decor decoration with it; it gives no access to your Discord account.
+
 ## Third-party plugins
 
 WASM plugins run in a sandbox with no access to files, network or the process, only through the host API, and only with the `rights` their `plugin.toml` lists (none by default). A plugin sees only the events its manifest subscribes to, and in them never the token, a password or another sign-in secret: a stand-in is in its place, and Discord still gets the real one. Each event has a time limit (50 ms soft with strikes, 1 s hard) and a 32 MiB memory limit. Native plugins are code with full rights: install them only from sources you trust.
