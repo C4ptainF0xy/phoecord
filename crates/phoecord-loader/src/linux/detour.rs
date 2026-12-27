@@ -410,14 +410,15 @@ impl CallSite {
     }
 }
 
-/// The most bytes [`patch_code`] writes at once.
+/// The most bytes [`patch_code`] and [`patch_all`] write at one place.
 const PATCH_MOST: usize = 16;
 
-/// Bytes to write over the client's code, with what its pages need. Computed before the other
-/// threads are held, so writing allocates nothing.
+/// Bytes to write over the client's memory, with what is there now and what its pages need.
+/// Computed before the other threads are held, so writing allocates nothing.
 struct CodePatch {
     at: usize,
     bytes: [u8; PATCH_MOST],
+    old: [u8; PATCH_MOST],
     len: usize,
     page: usize,
     pages: usize,
@@ -425,24 +426,112 @@ struct CodePatch {
 }
 
 impl CodePatch {
+    /// Prepares `bytes` for `at`, whose pages lie in one mapping that `accepts` takes.
+    fn new(
+        maps: &[maps::Mapping],
+        at: usize,
+        bytes: &[u8],
+        accepts: fn(maps::Perms) -> bool,
+    ) -> Result<CodePatch, String> {
+        if bytes.is_empty() || bytes.len() > PATCH_MOST {
+            return Err(format!("{} bytes to patch", bytes.len()));
+        }
+        let first = at & !(PAGE - 1);
+        let last = (at + bytes.len() - 1) & !(PAGE - 1);
+        let m = maps::containing(maps, first)
+            .filter(|m| accepts(m.perms) && m.end >= last + PAGE)
+            .ok_or_else(|| format!("{at:#x} is not in memory that may be patched"))?;
+        let mut patch = CodePatch {
+            at,
+            bytes: [0; PATCH_MOST],
+            old: [0; PATCH_MOST],
+            len: bytes.len(),
+            page: first,
+            pages: 1 + (last - first) / PAGE,
+            prot: prot(m.perms),
+        };
+        patch.bytes[..bytes.len()].copy_from_slice(bytes);
+        if !memory::ProcessMemory.read(at, &mut patch.old[..bytes.len()]) {
+            return Err(format!("cannot read {at:#x}"));
+        }
+        Ok(patch)
+    }
+
+    /// Copies `bytes` (the new ones or the old) to the site, its pages made writable for that and
+    /// given their protection back. On an error, `errno`, nothing was copied.
+    ///
     /// # Safety
     /// Every other thread must be held and none may execute the bytes meanwhile.
-    unsafe fn apply(&self) -> bool {
+    unsafe fn store(&self, bytes: &[u8; PATCH_MOST]) -> Result<(), i32> {
         let page = self.page as *mut c_void;
         let len = self.pages * PAGE;
-        // SAFETY: the client's own code pages, listed in `/proc/self/maps` when the patch was
-        // made; given their protection back right after the copy.
+        // SAFETY: the client's own pages, listed in `/proc/self/maps` when the patch was made;
+        // given their protection back right after the copy, or at once if the change failed
+        // part of the way.
         unsafe {
             if libc::mprotect(page, len, self.prot | libc::PROT_WRITE) != 0
                 && libc::mprotect(page, len, libc::PROT_READ | libc::PROT_WRITE) != 0
             {
-                return false;
+                // Reading `errno` allocates nothing.
+                let errno = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
+                libc::mprotect(page, len, self.prot);
+                return Err(errno);
             }
-            std::ptr::copy_nonoverlapping(self.bytes.as_ptr(), self.at as *mut u8, self.len);
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), self.at as *mut u8, self.len);
             libc::mprotect(page, len, self.prot);
         }
-        true
+        Ok(())
     }
+}
+
+/// The patch that [`write_all`] could not write; plain, since it is made while threads are held.
+#[derive(Clone, Copy, Debug)]
+struct Miss {
+    at: usize,
+    errno: i32,
+    /// Patches written before it that could not be put back.
+    left: usize,
+}
+
+impl fmt::Display for Miss {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{:#x} could not be made writable: {}; ",
+            self.at,
+            std::io::Error::from_raw_os_error(self.errno)
+        )?;
+        match self.left {
+            0 => f.write_str("nothing was written"),
+            n => write!(f, "{n} patches written before it could not be put back"),
+        }
+    }
+}
+
+/// Writes every patch, or puts back those written when one cannot be. It allocates nothing and
+/// takes no lock, so it may run while the other threads are held.
+///
+/// # Safety
+/// As [`CodePatch::store`], for every patch.
+unsafe fn write_all(patches: &[CodePatch]) -> Result<(), Miss> {
+    for (n, patch) in patches.iter().enumerate() {
+        // SAFETY: forwarded from the caller's contract.
+        if let Err(errno) = unsafe { patch.store(&patch.bytes) } {
+            let mut left = 0;
+            for back in patches[..n].iter().rev() {
+                // SAFETY: as above; these pages took the patch a moment ago.
+                if unsafe { back.store(&back.old) }.is_err() {
+                    left += 1;
+                }
+            }
+            return Err(Miss {
+                at: patch.at,
+                errno,
+                left,
+            });
+        }
+    }
+    Ok(())
 }
 
 /// Writes `bytes` (at most 16) over the client's code at `at`, with the other threads held and
@@ -457,35 +546,42 @@ pub unsafe fn patch_code(
     bytes: &[u8],
 ) -> Result<(), crate::hook::HookError> {
     use crate::hook::HookError;
-    if bytes.is_empty() || bytes.len() > PATCH_MOST {
-        return Err(HookError::Detour(format!("{} bytes to patch", bytes.len())));
-    }
     let maps =
         memory::self_maps().map_err(|e| HookError::Detour(format!("/proc/self/maps: {e}")))?;
-    let first = at & !(PAGE - 1);
-    let last = (at + bytes.len() - 1) & !(PAGE - 1);
-    let m = maps::containing(&maps, first)
-        .filter(|m| m.perms.exec && m.end >= last + PAGE)
-        .ok_or_else(|| HookError::Detour(format!("{at:#x} is not in executable memory")))?;
-    let mut patch = CodePatch {
-        at,
-        bytes: [0; PATCH_MOST],
-        len: bytes.len(),
-        page: first,
-        pages: 1 + (last - first) / PAGE,
-        prot: prot(m.perms),
-    };
-    patch.bytes[..bytes.len()].copy_from_slice(bytes);
-    let patched = crate::hook::while_suspended(&[site], || {
+    let patch = CodePatch::new(&maps, at, bytes, |p| p.exec).map_err(HookError::Detour)?;
+    let written = crate::hook::while_suspended(&[site], || {
         // SAFETY: every other thread is held and none is inside the patched bytes.
-        unsafe { patch.apply() }
+        unsafe { write_all(std::slice::from_ref(&patch)) }
     })?;
-    if !patched {
-        return Err(HookError::Detour(
-            "the code could not be made writable".into(),
-        ));
+    written.map_err(|miss| HookError::Detour(miss.to_string()))
+}
+
+/// Writes every `(address, bytes)` of `patches` (at most 16 bytes each) in one stop of the other
+/// threads, all or none: the parts of one switch, in code or in tables of constants. Each must lie
+/// in private memory that is readable and not writable, executable or not; its pages get their own
+/// protection back. The error says what happened to the memory.
+///
+/// # Safety
+/// Every address must hold the client's own instructions or constants, and the new bytes must be
+/// valid in their place (whole instructions, where it is code).
+pub unsafe fn patch_all(patches: &[(usize, &[u8])]) -> Result<(), String> {
+    if patches.is_empty() {
+        return Ok(());
     }
-    Ok(())
+    let unwritten = |why: String| format!("{why}; nothing was written");
+    let maps = memory::self_maps().map_err(|e| unwritten(format!("/proc/self/maps: {e}")))?;
+    let prepared = patches
+        .iter()
+        .map(|&(at, bytes)| CodePatch::new(&maps, at, bytes, |p| p.read && p.private && !p.write))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(unwritten)?;
+    let sites: Vec<usize> = prepared.iter().map(|p| p.at).collect();
+    let written = crate::hook::while_suspended(&sites, || {
+        // SAFETY: every other thread is held and none is inside the patched bytes.
+        unsafe { write_all(&prepared) }
+    })
+    .map_err(|e| unwritten(e.to_string()))?;
+    written.map_err(|miss| miss.to_string())
 }
 
 /// A page of ours within reach of `near` holding `bytes` at its start, then given `protection`.
@@ -681,6 +777,75 @@ mod tests {
         assert_eq!(was, old as extern "C" fn(usize) -> usize as usize);
         assert_eq!(run(7), 107);
         assert_eq!(FRAME.load(Ordering::SeqCst), 0x2A);
+    }
+
+    /// A private page of ours holding `fill` in every byte, then given `protection`.
+    fn filled_page(fill: u8, protection: libc::c_int) -> usize {
+        near_page(
+            redirect_call as *const () as usize,
+            &[fill; PAGE],
+            protection,
+        )
+        .unwrap()
+    }
+
+    fn bytes_at(at: usize) -> [u8; 4] {
+        let mut b = [0; 4];
+        assert!(memory::ProcessMemory.read(at, &mut b));
+        b
+    }
+
+    fn perms_at(at: usize) -> maps::Perms {
+        let maps = memory::self_maps().unwrap();
+        maps::containing(&maps, at).unwrap().perms
+    }
+
+    #[test]
+    fn a_read_only_table_and_code_are_patched_in_one_stop() {
+        let table = filled_page(1, libc::PROT_READ);
+        let code = filled_page(2, libc::PROT_READ | libc::PROT_EXEC);
+        // SAFETY: two pages of ours that nothing runs or reads meanwhile.
+        unsafe { patch_all(&[(table + 8, &[9; 4]), (code + 8, &[7; 4])]) }.unwrap();
+        assert_eq!(bytes_at(table + 8), [9; 4]);
+        assert_eq!(bytes_at(code + 8), [7; 4]);
+        let p = perms_at(table);
+        assert!(p.read && !p.write && !p.exec, "{p:?}");
+        let p = perms_at(code);
+        assert!(p.read && !p.write && p.exec, "{p:?}");
+    }
+
+    #[test]
+    fn a_writable_page_refuses_the_whole_set() {
+        let table = filled_page(1, libc::PROT_READ);
+        let data = filled_page(2, libc::PROT_READ | libc::PROT_WRITE);
+        // SAFETY: two pages of ours that nothing runs or reads meanwhile.
+        let why = unsafe { patch_all(&[(table, &[9; 4]), (data, &[7; 4])]) }.unwrap_err();
+        assert!(why.ends_with("nothing was written"), "{why}");
+        assert_eq!(bytes_at(table), [1; 4]);
+        assert_eq!(bytes_at(data), [2; 4]);
+    }
+
+    #[test]
+    fn a_patch_that_cannot_be_written_puts_back_those_before_it() {
+        let table = filled_page(1, libc::PROT_READ);
+        let maps = memory::self_maps().unwrap();
+        let first = CodePatch::new(&maps, table, &[9; 4], |p| p.read).unwrap();
+        // The page at 0x1000 is never mapped (`vm.mmap_min_addr`): `mprotect` refuses it.
+        let second = CodePatch {
+            at: PAGE,
+            bytes: [7; PATCH_MOST],
+            old: [0; PATCH_MOST],
+            len: 4,
+            page: PAGE,
+            pages: 1,
+            prot: libc::PROT_READ,
+        };
+        // SAFETY: a page of ours that nothing reads meanwhile; the second patch copies nothing.
+        let miss = unsafe { write_all(&[first, second]) }.unwrap_err();
+        assert_eq!((miss.at, miss.errno, miss.left), (PAGE, libc::ENOMEM, 0));
+        assert_eq!(bytes_at(table), [1; 4], "put back");
+        let p = perms_at(table);
+        assert!(p.read && !p.write && !p.exec, "{p:?}");
     }
 
     #[test]
