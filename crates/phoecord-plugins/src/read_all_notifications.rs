@@ -1421,6 +1421,17 @@ mod tests {
         assert_eq!(snowflake_of(Some("2015-01-01T00:00:01+00:00")), 1000 << 22);
     }
 
+    #[test]
+    fn a_failed_round_is_said_as_a_failure() {
+        let p = ReadAllNotificationsButton::new();
+        let mut h = Rec::default().answer("POST", "/read-states/ack-bulk", 403, "{}");
+        feed(&p, &mut h, "READY", READY);
+        let (kind, text) = mark_all(&mut h, &only(&p));
+        assert_eq!(kind, ToastKind::Critical);
+        assert_eq!(text, "Discord answered 403; nothing was marked.");
+        assert!(only(&p).lock().run.is_none());
+    }
+
     /// A minimal [`Host`] whose `rest` blocks until told to answer, so a test can land a second
     /// `mark_all` call while the first one's request is still in flight.
     struct BlockingHost {
