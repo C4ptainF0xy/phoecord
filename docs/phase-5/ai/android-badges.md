@@ -29,7 +29,7 @@ Off means no request. The server of the list sees the phone's address and never 
 
 ## What the tests show
 
-`phoecord-android-bridge/src/tests/badges.rs`: the list is fetched on the thread that may wait, a profile answer in the bridge's own format comes out with our badges behind Discord's and nothing else changed, a profile of somebody not listed is untouched, and switched off nothing is asked. `global_badges.rs`: the kept list, a clock that was set back, no card. `phoecord-loader-android/src/engine.rs`: on after a first start and with an older file that says nothing about it, off for those who switched it off and after two bad starts in a row.
+`phoecord-android-bridge/src/tests/badges.rs`: the list is fetched on the thread that may wait, a profile answer in the bridge's own format comes out with our badges before Discord's and nothing else changed, a profile of somebody not listed is untouched, and switched off nothing is asked. `global_badges.rs`: the kept list, a clock that was set back, no card. `phoecord-loader-android/src/engine.rs`: on after a first start and with an older file that says nothing about it, off for those who switched it off and after two bad starts in a row.
 
 ## Steps for the Mac
 
