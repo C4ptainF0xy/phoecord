@@ -5224,6 +5224,11 @@ pub fn title_bar_surface(
             abs(clicks.target.alloc_rva),
         ))
     };
+    // Without them a button is the first letter of its name.
+    let builders = match located_icons(base) {
+        Ok(icons) => builders.with_icons(icons),
+        Err(_) => builders,
+    };
     // Without them the title bar shows the buttons only when the client draws it again by itself.
     let frames = match scan.frame_requests() {
         // SAFETY: each address is the unique match of that function's locator in this image.
