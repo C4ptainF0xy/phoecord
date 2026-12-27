@@ -4,6 +4,11 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Fixed
+
+- Discord Canary 2.0.102245 (Windows, Linux, macOS): NoAnimations works again. Discord draws an arriving message in another place now.
+- NoAnimations on Linux: the patch ended one byte inside the call it replaces, so Discord could crash on a new or deleted message. It ends after the call now.
+
 ## [1.6.6] - 2026-12-27
 
 ### Added
