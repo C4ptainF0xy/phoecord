@@ -1116,7 +1116,6 @@ phoenix-profile-group-members = Członkowie: { $count }
 phoenix-profile-reviews = Recenzje
 phoenix-profile-reviews-none = Brak recenzji.
 phoenix-profile-pictures = Obrazy
-phoenix-profile-badges = Odznaki
 phoenix-profile-view-avatar = Pokaż awatar
 phoenix-profile-view-banner = Pokaż baner
 

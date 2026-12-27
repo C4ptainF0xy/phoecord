@@ -21,13 +21,14 @@
 //! and then every [`LIST_MS`] or [`REFRESH_MS`] (after [`RETRY_MS`] when it failed), and matched
 //! here: its server sees the IP address, and never whose profile is opened or who the user is.
 //!
-//! On the way in, other mods' badges go into the answer to `GET /users/{id}/profile` (or `@me`)
-//! under a key of our own, [`KEY`]: `name`, `image` and `link` (what a click opens). The profile's
-//! section draws them (`phoecord-loader`, `ui::profile`). Not into Discord's `badges`: the client
-//! looks for those pictures on Discord's CDN, where most of these are not.
+//! On the way in they go into Discord's own `badges` of the answer to `GET /users/{id}/profile` (or
+//! `@me`) too, after Discord's and PhoeCord's, so the client draws them in its row with its own
+//! tooltip. Their pictures are not on Discord's CDN, but the client's `ProfileBadge` has a fifth
+//! field, `icon_src`: a whole address it takes instead of the one it would build from `icon` (read
+//! statically on Stable 2.0.102170).
 //!
-//! **On Android** ([`GlobalBadges::on_android`]) only PhoeCord's own come: nothing there draws
-//! [`KEY`] or the card. Android ends apps often, so the list is kept in the plugin's store and
+//! **On Android** ([`GlobalBadges::on_android`]) only PhoeCord's own come: nothing there draws the
+//! card. Android ends apps often, so the list is kept in the plugin's store and
 //! asked for again when it is [`LIST_MS`] old, not at each start.
 //!
 //! Settings (`[plugins.global_badges]`): `otherMods` (`false`); `badgeVault` (`false`): with it also
@@ -44,8 +45,6 @@ use std::collections::{HashMap, HashSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const PLUGIN_ID: &str = "global_badges";
-/// Where other mods' badges are in the profile answer.
-pub const KEY: &str = "phoecord_badges";
 /// How to get a badge; what a click on one opens.
 pub const PAGE: &str = "https://phoecord.dev/badge";
 const LIST_HOST: &str = "raw.githubusercontent.com";
@@ -154,25 +153,32 @@ impl Badge {
         }
     }
 
+    /// The badge as Discord's own `badges` have them.
     fn to_val(&self) -> Val {
-        shown(&self.display_name(), &self.uri, &self.uri)
+        let mut v = Val::map();
+        // The client tells the badges of a profile apart by their ids.
+        let id: String = list_key_of(&self.uri).chars().take(16).collect();
+        v.set("id", Val::Str(format!("phoecord_{}_{id}", self.kind)));
+        v.set("description", Val::Str(self.display_name()));
+        v.set("icon", Val::Str(id));
+        v.set("icon_src", Val::Str(self.uri.clone()));
+        v.set("link", Val::Str(self.uri.clone()));
+        v
     }
-}
-
-/// One badge of [`KEY`].
-fn shown(name: &str, image: &str, link: &str) -> Val {
-    let mut v = Val::map();
-    v.set("name", Val::Str(name.into()));
-    v.set("image", Val::Str(image.into()));
-    v.set("link", Val::Str(link.into()));
-    v
 }
 
 /// `user` as PhoeCord's list names them: who is on it cannot be read off it, only asked for a
 /// known id.
 fn list_key(user: u64) -> String {
-    let hash = Sha256::digest(format!("phoecord-badge:{user}"));
-    hash[..16].iter().map(|b| format!("{b:02x}")).collect()
+    list_key_of(&format!("phoecord-badge:{user}"))
+}
+
+/// The first half of `text`'s SHA-256, in hex.
+fn list_key_of(text: &str) -> String {
+    Sha256::digest(text)[..16]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 fn now_ms() -> u64 {
@@ -566,16 +572,13 @@ impl Plugin for GlobalBadges {
                 if (ours.is_empty() && theirs.is_empty()) || !matches!(body, Val::Map(_)) {
                     return Verdict::Pass;
                 }
-                if !ours.is_empty() {
-                    let mut badges = ours;
-                    if let Some(discords) = body.get("badges") {
-                        badges.extend_from_slice(discords.as_list());
-                    }
-                    body.set("badges", Val::List(badges));
+                // The client draws the first six: ours before Discord's, other mods' behind them.
+                let mut badges = ours;
+                if let Some(discords) = body.get("badges") {
+                    badges.extend_from_slice(discords.as_list());
                 }
-                if !theirs.is_empty() {
-                    body.set(KEY, Val::List(theirs));
-                }
+                badges.extend(theirs);
+                body.set("badges", Val::List(badges));
                 Verdict::Changed
             }
             _ => Verdict::Pass,
@@ -622,8 +625,7 @@ mod tests {
         ev(p, h, TIMER_EVENT, &frame);
     }
 
-    /// What the profile of `route` got: the name of each badge in Discord's row, then of each under
-    /// [`KEY`].
+    /// What the profile of `route` got: the name of each badge in Discord's row.
     fn names(p: &GlobalBadges, h: &mut Rec, route: &str) -> Vec<String> {
         let mut body = j(r#"{"badges":[{"id":"hypesquad"}]}"#);
         let verdict = p.on_event(
@@ -636,11 +638,13 @@ mod tests {
             },
         );
         let row = body.get("badges").unwrap().as_list();
-        let (last, row) = row.split_last().unwrap();
-        assert_eq!(last.str_at(&["id"]), Some("hypesquad"), "Discord's last");
-        let theirs = body.get(KEY).map(Val::as_list).unwrap_or_default();
-        let ours = row.iter().map(|b| b.str_at(&["description"]));
-        let names = ours.chain(theirs.iter().map(|b| b.str_at(&["name"])));
+        let at = |b: &Val| b.str_at(&["id"]) == Some("hypesquad");
+        let discords = row.iter().position(at).unwrap();
+        let own = |b: &Val| b.str_at(&["link"]) == Some(PAGE);
+        assert!(row[..discords].iter().all(own), "ours before Discord's");
+        assert!(!row[discords..].iter().any(own), "theirs behind");
+        let names = row.iter().filter(|b| !at(b));
+        let names = names.map(|b| b.str_at(&["description"]));
         let names: Vec<String> = names.map(|n| n.unwrap().to_owned()).collect();
         assert_eq!(verdict == Verdict::Changed, !names.is_empty());
         names
@@ -843,7 +847,22 @@ mod tests {
         };
         assert_eq!(p.on_event(&mut h, answer), Verdict::Changed);
         assert_eq!(body.get("badges").unwrap().as_list().len(), 1);
-        assert!(body.get(KEY).is_none());
+    }
+
+    #[test]
+    fn another_mods_badge_names_its_own_picture_and_id() {
+        let of = |uri: &str| {
+            let entry = format!(r#"[{{"tooltip":"Cat","mod":"vencord","badge":"{uri}"}}]"#);
+            parse(j(&entry).as_list())[0].to_val()
+        };
+        let uri = "https://badges.vencord.dev/badges/5/cat.webp";
+        let badge = of(uri);
+        assert_eq!(badge.str_at(&["icon_src"]), Some(uri));
+        assert_eq!(badge.str_at(&["link"]), Some(uri));
+        assert_eq!(badge.str_at(&["description"]), Some("Cat"));
+        assert!(badge.str_at(&["icon"]).is_some_and(|i| i.len() == 16));
+        let dog = of("https://badges.vencord.dev/badges/5/dog.webp");
+        assert_ne!(badge.str_at(&["id"]), dog.str_at(&["id"]));
     }
 
     #[test]
