@@ -1138,7 +1138,6 @@ phoenix-profile-group-members = Üyeler: { $count }
 phoenix-profile-reviews = DEĞERLENDİRMELER
 phoenix-profile-reviews-none = Henüz değerlendirme yok.
 phoenix-profile-pictures = RESİMLER
-phoenix-profile-badges = Rozetler
 phoenix-profile-view-avatar = Avatarı görüntüle
 phoenix-profile-view-banner = Bannerı görüntüle
 

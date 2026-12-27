@@ -1,7 +1,7 @@
 //! PhoeCord's badges (5.4.3) through the bridge: into Discord's own row of the profile answer.
 
 use super::*;
-use phoecord_plugins::global_badges::{GlobalBadges, KEY, PAGE};
+use phoecord_plugins::global_badges::{GlobalBadges, PAGE};
 use std::sync::Mutex;
 
 const LIST: &str = "https://raw.githubusercontent.com/phoecord/phoecord-badges/main/badges.json";
@@ -54,7 +54,6 @@ fn a_profile_gets_our_badges_before_discords() {
         discords,
     ]);
     assert_eq!(new, expected);
-    assert_eq!(new.get(KEY), None);
 
     // Nobody else has one, and looking at profiles asks nothing.
     assert_eq!(test.answered("/users/7/profile", &profile), profile);

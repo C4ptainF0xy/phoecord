@@ -1138,7 +1138,6 @@ phoenix-profile-group-members = Anggota: { $count }
 phoenix-profile-reviews = Ulasan
 phoenix-profile-reviews-none = Belum ada ulasan.
 phoenix-profile-pictures = Gambar
-phoenix-profile-badges = Badge
 phoenix-profile-view-avatar = Lihat avatar
 phoenix-profile-view-banner = Lihat banner
 
