@@ -9,6 +9,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - Discord Canary 2.0.102245 (Windows, Linux, macOS): NoAnimations works again. Discord draws an arriving message in another place now.
 - NoAnimations on Linux: the patch ended one byte inside the call it replaces, so Discord could crash on a new or deleted message. It ends after the call now.
 - ClearVision, Dark Matter and NotAnotherAnimeTheme: the Home button has no square behind its round corners.
+- Themes made in the editor: every colour the editor knows goes into the saved theme, not only the eight main ones. With Discord itself on light, the activity card was white and names and icons were dark on a dark theme. Save the theme once more to get it.
 
 ## [1.6.6] - 2026-12-27
 
