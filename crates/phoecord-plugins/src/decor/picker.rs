@@ -13,6 +13,7 @@ use super::{API_URL, Decor, picture_url, usable_asset};
 use phoecord_core::{
     ButtonTone, Host, HostResponse, Modal, ModalButton, ModalItem, ModalTile, UiEvent, Val,
 };
+use std::sync::atomic::Ordering;
 
 /// The entry of your own user menu.
 pub const MENU: &str = "decor";
@@ -184,6 +185,8 @@ enum Refused {
     /// The token is no longer good.
     SignedOut,
     Failed(String),
+    /// The user closed the window meanwhile.
+    Closed,
 }
 
 fn ok(answer: Result<HostResponse, String>) -> Result<HostResponse, Refused> {
@@ -202,6 +205,15 @@ fn token_key(host: &dyn Host) -> String {
 fn token(host: &dyn Host) -> Option<String> {
     let kept = host.kv_get(&token_key(host))?;
     kept.as_str().filter(|t| !t.is_empty()).map(str::to_string)
+}
+
+/// `modal` with the way to log out while a token is kept, and to close it.
+fn with_way_out(host: &dyn Host, mut modal: Modal) -> Modal {
+    if token(host).is_some() {
+        let log_out = ModalButton::new(LOG_OUT, host.t("decor-log-out", &[]));
+        modal = modal.button(log_out.keep_open());
+    }
+    modal.button(ModalButton::new(CLOSE, host.t("decor-close", &[])))
 }
 
 /// A call as the signed-in user, to `/users/@me/{what}`.
@@ -266,8 +278,17 @@ fn sign_in(host: &mut dyn Host) -> Result<(), Refused> {
 }
 
 impl Decor {
-    /// Asks Decor for what the window shows.
-    fn load(&self, host: &mut dyn Host) -> Result<(), Refused> {
+    /// Another window than the one before, or none: what was asked for that one is not shown.
+    fn next_window(&self) -> u64 {
+        self.window.fetch_add(1, Ordering::AcqRel) + 1
+    }
+
+    fn is_open(&self, window: u64) -> bool {
+        self.window.load(Ordering::Acquire) == window
+    }
+
+    /// Asks Decor for what `window` shows.
+    fn load(&self, host: &mut dyn Host, window: u64) -> Result<(), Refused> {
         let worn = mine(host, "GET", "decoration", &[], None)?.body;
         let own = Decoration::list(mine(host, "GET", "decorations", &[], None)?.body.as_ref());
         let url = format!("{API_URL}/decorations/presets");
@@ -291,6 +312,9 @@ impl Decor {
         };
         let own = own.into_iter().filter(|d| !preset(d)).take(PAGE).collect();
         let mut st = self.picker.lock();
+        if !self.is_open(window) {
+            return Err(Refused::Closed);
+        }
         *st = Picker {
             presets,
             own,
@@ -319,30 +343,41 @@ impl Decor {
         self.open(host, modal);
     }
 
+    /// The window while Decor is asked for what it shows.
+    fn wait(&self, host: &mut dyn Host) {
+        let modal = Modal::new(WINDOW, host.t("decor-title", &[]))
+            .with(ModalItem::Muted(host.t("decor-loading", &[])));
+        let modal = with_way_out(host, modal);
+        self.open(host, modal);
+    }
+
     /// The window that asks to sign in, with `why` the last try failed.
     fn ask_sign_in(&self, host: &mut dyn Host, why: Option<String>) {
         let mut m = Modal::new(WINDOW, host.t("decor-title", &[]));
         m.body.extend(why.map(ModalItem::Alert));
-        let modal = m
-            .text(host.t("decor-sign-in-why", &[]))
-            .button(
-                ModalButton::new(SIGN_IN, host.t("decor-sign-in", &[]))
-                    .tone(ButtonTone::Primary)
-                    .keep_open(),
-            )
-            .button(ModalButton::new(CLOSE, host.t("decor-close", &[])));
+        let modal = m.text(host.t("decor-sign-in-why", &[])).button(
+            ModalButton::new(SIGN_IN, host.t("decor-sign-in", &[]))
+                .tone(ButtonTone::Primary)
+                .keep_open(),
+        );
+        let modal = with_way_out(host, modal);
         self.open(host, modal);
     }
 
-    /// What the window says after `done`: itself again, the reason, or the way to sign in.
-    fn after(&self, host: &mut dyn Host, done: Result<(), Refused>, loaded: bool) {
+    /// What `window` says after `done`: itself again, the reason, or the way to sign in; nothing
+    /// when it is closed.
+    fn after(&self, host: &mut dyn Host, window: u64, done: Result<(), Refused>, loaded: bool) {
         let failed = |host: &dyn Host, why: String| host.t("decor-failed", &[("error", &why)]);
+        if matches!(done, Err(Refused::SignedOut)) {
+            host.kv_set(&token_key(host), Val::Null);
+        }
+        if !self.is_open(window) {
+            return;
+        }
         match done {
             Ok(()) => self.redraw(host, None),
-            Err(Refused::SignedOut) => {
-                host.kv_set(&token_key(host), Val::Null);
-                self.ask_sign_in(host, None);
-            }
+            Err(Refused::SignedOut) => self.ask_sign_in(host, None),
+            Err(Refused::Closed) => {}
             Err(Refused::Failed(why)) if loaded => {
                 let notice = ModalItem::Alert(failed(host, why));
                 self.redraw(host, Some(notice));
@@ -362,8 +397,12 @@ impl Decor {
                 ..
             } => {
                 if host.self_id() == Some(user_id) {
-                    let done = self.load(host);
-                    self.after(host, done, false);
+                    let window = self.next_window();
+                    if token(host).is_some() {
+                        self.wait(host);
+                    }
+                    let done = self.load(host, window);
+                    self.after(host, window, done, false);
                 } else if host.self_ids().contains(&user_id) {
                     let title = host.t("decor-title", &[]);
                     let text = host.t("decor-other-account", &[]);
@@ -378,6 +417,7 @@ impl Decor {
                 modal: WINDOW,
                 reason,
             } if reason != phoecord_core::CloseReason::Replaced => {
+                self.next_window();
                 *self.picker.lock() = Picker::default();
             }
             _ => {}
@@ -385,6 +425,7 @@ impl Decor {
     }
 
     fn on_action(&self, host: &mut dyn Host, action: &str) {
+        let window = self.window.load(Ordering::Acquire);
         match action.split_once(':') {
             Some(("pick", hash)) => {
                 {
@@ -409,23 +450,28 @@ impl Decor {
                 self.redraw(host, None);
             }
             _ if action == LOG_OUT => {
+                self.next_window();
                 host.kv_set(&token_key(host), Val::Null);
                 *self.picker.lock() = Picker::default();
                 self.ask_sign_in(host, None);
             }
             _ if action == SIGN_IN => {
-                let done = sign_in(host).and_then(|()| self.load(host));
-                self.after(host, done, false);
+                self.wait(host);
+                let done = sign_in(host).and_then(|()| self.load(host, window));
+                self.after(host, window, done, false);
             }
             _ if action == APPLY => {
                 let new = self.picker.lock().picked.clone();
                 let done = set(host, new.as_ref().map(|d| d.hash.as_str()));
                 if done.is_ok() {
-                    host.close_modal(WINDOW);
-                    *self.picker.lock() = Picker::default();
+                    // One opened since then is not this one's to close.
+                    if self.is_open(window) {
+                        host.close_modal(WINDOW);
+                        *self.picker.lock() = Picker::default();
+                    }
                     self.own_is(host, new.map(|d| d.asset));
                 } else {
-                    self.after(host, done, true);
+                    self.after(host, window, done, true);
                 }
             }
             _ => {}
@@ -549,6 +595,71 @@ mod tests {
         act(&p, &mut h, LOG_OUT);
         assert_eq!(super::token(&h), None);
         assert_eq!(h.modals.last().unwrap().buttons[0].id, SIGN_IN);
+    }
+
+    /// A `Decor` whose window its owner opens, and a host with a saved token.
+    fn signed_in() -> (Decor, Rec) {
+        let p = Decor::with(Arc::new(PictureOverrides::default()), Arc::new(|| 1));
+        let mut h = Rec {
+            self_id: Some(1),
+            draws_modals: true,
+            ..Rec::default()
+        };
+        h.kv_set(&token_key(&h), Val::Str("tok.en".into()));
+        (p, h)
+    }
+
+    const CLICK: UiEvent<'_> = UiEvent::UserMenuAction {
+        entry: MENU,
+        user_id: 1,
+        guild_id: None,
+        channel_id: None,
+    };
+
+    #[test]
+    fn the_window_is_there_at_once_and_keeps_log_out_while_decor_is_down() {
+        let (p, mut h) = signed_in();
+        for path in ["users/@me/decoration", "users/@me/decorations"] {
+            h = h.answer_fetch("GET", &format!("{API_URL}/{path}"), 503, "null");
+        }
+        p.on_ui(&mut h, CLICK);
+        let buttons = |m: &Modal| -> Vec<String> {
+            assert_eq!(m.check(), Ok(()));
+            m.buttons.iter().map(|b| b.id.clone()).collect()
+        };
+        let shown: Vec<_> = h.modals.iter().map(buttons).collect();
+        assert_eq!(shown, [vec![LOG_OUT, CLOSE], vec![SIGN_IN, LOG_OUT, CLOSE]]);
+        act(&p, &mut h, LOG_OUT);
+        assert_eq!(super::token(&h), None);
+        assert_eq!(buttons(h.modals.last().unwrap()), [SIGN_IN, CLOSE]);
+    }
+
+    #[test]
+    fn a_window_closed_while_decor_answers_stays_closed() {
+        let closed = || UiEvent::ModalClosed {
+            modal: WINDOW,
+            reason: phoecord_core::CloseReason::Escape,
+        };
+        let apply = UiEvent::ModalAction {
+            modal: WINDOW,
+            action: APPLY,
+        };
+        // Down, signed out, and one Decor answers.
+        for (event, status, windows) in [(CLICK, 503, 1), (CLICK, 401, 1), (apply, 503, 0)] {
+            let (p, mut h) = signed_in();
+            for call in ["GET", "PUT"] {
+                let url = format!("{API_URL}/users/@me/decoration");
+                h = h.answer_fetch(call, &url, status, "null");
+            }
+            let mut host = crate::testutil::DuringFetch {
+                rec: &mut h,
+                during: Box::new(|rec| p.on_ui(rec, closed())),
+            };
+            p.on_ui(&mut host, event);
+            drop(host);
+            assert_eq!(h.modals.len(), windows, "{status}");
+            assert_eq!(super::token(&h).is_none(), status == 401);
+        }
     }
 
     #[test]

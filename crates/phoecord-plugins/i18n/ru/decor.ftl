@@ -1,6 +1,7 @@
 # Decor: the window that picks your decoration.
 decor-menu = Украшение аватара (Decor)…
 decor-title = Сменить украшение
+decor-loading = Загружаю украшения…
 decor-yours = Ваши украшения
 decor-none = Нет
 decor-apply = Применить

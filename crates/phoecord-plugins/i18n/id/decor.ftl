@@ -1,6 +1,7 @@
 # Decor: the window that picks your decoration.
 decor-menu = Dekorasi avatar (Decor)…
 decor-title = Ganti dekorasi
+decor-loading = Memuat dekorasi…
 decor-yours = Dekorasi Anda
 decor-none = Tidak ada
 decor-apply = Terapkan
