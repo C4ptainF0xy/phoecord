@@ -219,6 +219,14 @@ fn is_role(name: &str) -> bool {
     })
 }
 
+/// Whether `uri` is a picture on one of the badge services' own hosts, not Discord's.
+pub fn is_art(uri: &str) -> bool {
+    allowed_art(uri)
+        && !uri
+            .to_ascii_lowercase()
+            .starts_with("https://cdn.discordapp.com")
+}
+
 fn allowed_art(uri: &str) -> bool {
     let lower = uri.to_ascii_lowercase();
     let Some(rest) = lower.strip_prefix("https://") else {
