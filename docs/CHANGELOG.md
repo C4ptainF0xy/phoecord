@@ -4,6 +4,8 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-27
+
 ### Added
 
 - **BetterFolders** is back, now as in Vencord: an open server folder shows its servers in a column of its own beside the server list, and the column goes when no folder is open. Vencord's settings close the other folders when you open one, close all on Home or on a server without a folder, open a server's folder when you go to it, and more. Off by default, needs a restart of Discord. With HorizontalServerList on there is no column: the row shows an open folder's servers itself.
@@ -30,9 +32,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - ReadAllNotificationsButton says its result in the client instead of a desktop notification.
 - Windows: PhoeCord's desktop notifications no longer carry PowerShell's name where the Start menu shortcut carries PhoeCord's app id.
 - GameActivityToggle also switches Discord's own activity setting, so that your own client stops showing the game too. That setting covers every detected activity; it is turned back on only if the plugin turned it off.
-- GlobalBadges: badges of other mods are in Discord's own row of badges, with its tooltip, instead of a section of their own under it.
 - GlobalBadges: badges of other mods are in Discord's own row of badges, with its tooltip, instead of a section of their own under it. Animated ones play (Windows).
-- Decor: decorations show again when PhoeCord starts Discord through its proxy, as it does on Discord 2.0; the client was never told of them. Your own shows a few seconds after the start.
 - Decor (Windows): decorations show again when PhoeCord starts Discord through its proxy, as it does on Discord 2.0; the client was never told of them. Your own shows a few seconds after the start.
 - A theme with a picture saved with "Save to PhoeCord" shows its picture. Discord's own window colour lay over it and hid it completely. A theme saved before this has to be saved again. The picture still does not show under one of Discord's Nitro colour themes. Not seen live yet.
 - Discord Canary 2.0.102237: PhoeCord finds the new sticker picker's checks for Nitro stickers (Windows, Linux), and BetterFolders finds a server's id on Linux Canary, where it was missed on 2.0.102223, 2.0.102230 and 2.0.102237. Not seen live yet.
