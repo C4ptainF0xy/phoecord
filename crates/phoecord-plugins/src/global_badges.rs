@@ -7,7 +7,8 @@
 //! {"version": 1, "users": {"<sha256 of phoecord-badge:<user id>, 32 hex digits>": ["user", "developer"]}}
 //! ```
 //!
-//! They go into Discord's own `badges` of the profile answer, beside Discord's ([`own_badge`]).
+//! They go into Discord's own `badges` of the profile answer, before Discord's ([`own_badge`]):
+//! the client draws the first six and puts the rest behind a "+3".
 //! Once, when none of the user's accounts is on the
 //! list, a card asks whether they want one.
 //!
@@ -566,10 +567,10 @@ impl Plugin for GlobalBadges {
                     return Verdict::Pass;
                 }
                 if !ours.is_empty() {
-                    let mut badges = body
-                        .get("badges")
-                        .map_or_else(Vec::new, |b| b.as_list().to_vec());
-                    badges.extend(ours);
+                    let mut badges = ours;
+                    if let Some(discords) = body.get("badges") {
+                        badges.extend_from_slice(discords.as_list());
+                    }
                     body.set("badges", Val::List(badges));
                 }
                 if !theirs.is_empty() {
@@ -635,9 +636,10 @@ mod tests {
             },
         );
         let row = body.get("badges").unwrap().as_list();
-        assert_eq!(row[0].str_at(&["id"]), Some("hypesquad"), "Discord's first");
+        let (last, row) = row.split_last().unwrap();
+        assert_eq!(last.str_at(&["id"]), Some("hypesquad"), "Discord's last");
         let theirs = body.get(KEY).map(Val::as_list).unwrap_or_default();
-        let ours = row[1..].iter().map(|b| b.str_at(&["description"]));
+        let ours = row.iter().map(|b| b.str_at(&["description"]));
         let names = ours.chain(theirs.iter().map(|b| b.str_at(&["name"])));
         let names: Vec<String> = names.map(|n| n.unwrap().to_owned()).collect();
         assert_eq!(verdict == Verdict::Changed, !names.is_empty());

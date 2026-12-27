@@ -25,7 +25,7 @@ fn badges(calls: Arc<Mutex<Vec<String>>>) -> Test {
 }
 
 #[test]
-fn a_profile_gets_our_badges_behind_discords() {
+fn a_profile_gets_our_badges_before_discords() {
     let calls = Arc::default();
     let test = badges(Arc::clone(&calls));
     test.passes(ready(ME, 10));
@@ -49,9 +49,9 @@ fn a_profile_gets_our_badges_behind_discords() {
     };
     let mut expected = profile.clone();
     expected["badges"] = json!([
-        discords,
         own("developer", "PhoeCord Developer", "1586160876925227140"),
         own("user", "PhoeCord User", "1586160874018840677"),
+        discords,
     ]);
     assert_eq!(new, expected);
     assert_eq!(new.get(KEY), None);
