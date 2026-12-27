@@ -714,10 +714,10 @@ impl Network for Asks {
         let method = net_rules::check_method(method)?;
         let target = net_rules::fetch_target(allowed, url)?;
         let mut headers = net_rules::fetch_headers(headers)?;
-        let body = net_rules::encode_body(body)?;
-        if body.is_some() {
-            headers.push(("content-type".into(), "application/json".into()));
-        }
+        let body = net_rules::fetch_body(body, &mut headers)?.map(|(bytes, kind)| {
+            headers.push(("content-type".into(), kind));
+            bytes
+        });
         let now = Instant::now();
         let got = fetch(Call {
             method,

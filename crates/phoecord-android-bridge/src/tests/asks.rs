@@ -499,6 +499,42 @@ fn a_fetch_goes_to_the_plugins_hosts_without_anything_of_discords() {
 }
 
 #[test]
+fn the_bytes_of_a_fetch_go_out_as_they_are() {
+    use phoecord_transport::host::Network;
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let seen = calls.clone();
+    let net = asks().with_fetch(Box::new(move |call| {
+        seen.lock().unwrap().push((call.headers, call.body));
+        Ok(crate::Fetched {
+            status: 200,
+            headers: Vec::new(),
+            body: Vec::new(),
+        })
+    }));
+    let allowed = ["example.org".to_string()];
+    on_the_asking_thread(|| {
+        let form = [("Content-Type", "multipart/form-data; boundary=b")];
+        for (own, body) in [
+            (&form[..], Val::Bin(b"--b--".to_vec())),
+            (&[], Val::Bool(true)),
+        ] {
+            let url = "https://example.org/x";
+            net.fetch_with(&allowed, "PUT", url, own, Some(&body), None)
+                .unwrap();
+        }
+    });
+    let calls = calls.lock().unwrap();
+    let kinds = |at: usize| -> Vec<&str> {
+        let own = calls[at].0.iter().filter(|(n, _)| n == "content-type");
+        own.map(|(_, v)| v.as_str()).collect()
+    };
+    assert_eq!(kinds(0), ["multipart/form-data; boundary=b"]);
+    assert_eq!(calls[0].1.as_deref(), Some(&b"--b--"[..]));
+    assert_eq!(kinds(1), ["application/json"]);
+    assert_eq!(calls[1].1.as_deref(), Some(&b"true"[..]));
+}
+
+#[test]
 fn dearrow_names_a_video_a_moment_after_its_message() {
     let net = asks().with_fetch(Box::new(|call| {
         assert!(
