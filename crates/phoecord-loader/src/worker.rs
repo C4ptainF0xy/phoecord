@@ -334,7 +334,13 @@ pub fn rail_surface(
             && entry == phoecord_plugins::server_list_indicators::BUTTON)
             .then(|| counts.lock().map(|t| t.clone()).unwrap_or_default())
     });
-    let buttons = server_list::RailButtons::with_texts(Some(std::sync::Arc::new(LazyMenu)), texts);
+    let tucked: server_list::Tucked = Box::new(|| {
+        use phoecord_transport::config::{Config, Paths};
+        let config = Config::load(&Paths::resolve().config).unwrap_or_default();
+        plugin_flag(&config, "read_all_notifications_button", "tucked", true)
+    });
+    let menu = std::sync::Arc::new(LazyMenu);
+    let buttons = server_list::RailButtons::with(Some(menu), texts, tucked);
     let state = server_list::ListState {
         field: rail.field,
         borrow: rail.borrow,

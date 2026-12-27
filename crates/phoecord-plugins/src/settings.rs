@@ -1412,12 +1412,20 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-file-logging",
             ),
         ],
-        "read_all_notifications_button" => vec![SettingSpec::new(
-            "max_channels",
-            SettingKind::Number,
-            Val::Int(100),
-            "setting-max-channels",
-        )],
+        "read_all_notifications_button" => vec![
+            SettingSpec::new(
+                "tucked",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-tucked",
+            ),
+            SettingSpec::new(
+                "max_channels",
+                SettingKind::Number,
+                Val::Int(100),
+                "setting-max-channels",
+            ),
+        ],
         "relationship_notifier" => vec![
             SettingSpec::new(
                 "friends",

@@ -7,6 +7,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 ### Changed
 
 - PermissionsViewer and BetterRoleDot (Windows, Linux): "View Permissions" and "Copy Role Color" are in a role's right-click menu, instead of a shield and colour dots beside a profile's roles.
+- ReadAllNotificationsButton: the button is a small tab under Home, blue under the pointer. `tucked`, on by default, brings the whole button back when it is off.
 
 ### Fixed
 
