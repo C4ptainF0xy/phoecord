@@ -17,6 +17,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - Themes made in the editor: every colour the editor knows goes into the saved theme, not only the eight main ones. With Discord itself on light, the activity card was white and names and icons were dark on a dark theme. Save the theme once more to get it.
 - Linux: MediaPlaybackSpeed's video speeds and FakeNitro's stream quality never switched on. A switch of several changes now also goes in all at once or not at all, and the log says why when it cannot. Not seen live on Linux.
 - PermissionsViewer (Windows, Linux): "View Permissions" was missing from a role's menu on the first start after a Discord or PhoeCord update, until Discord was restarted.
+- BetterFolders: after a switch to another account, "closeOthers" or "closeAllHomeButton" closed that account's open folders. The first look at another account's list opens and closes nothing now.
 
 ## [1.6.6] - 2026-12-27
 
