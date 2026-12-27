@@ -109,21 +109,22 @@ pub fn read_pushes(
                     decorations,
                     remove_decorations,
                 }) => {
-                    // One frame for the whole push, so a picture on screen changes now.
-                    if reset
+                    let changed = reset
                         || !(banners.is_empty()
                             && remove.is_empty()
                             && decorations.is_empty()
-                            && remove_decorations.is_empty())
-                    {
-                        crate::hooks::element_rules::refresh::want_frame();
-                    }
+                            && remove_decorations.is_empty());
                     pushed.apply_decorations(model, reset, decorations, &remove_decorations);
                     if let Some(user) = pushed.apply(model, reset, banners, &remove) {
                         log(&format!(
                             "{}: first USRBG banner from the proxy (user {user})",
                             super::cdn::ID
                         ));
+                    }
+                    // One frame for the whole push, so a picture on screen changes now. Asked
+                    // after the model has it: a frame drawn in between would use up the ask.
+                    if changed {
+                        crate::hooks::element_rules::refresh::want_frame();
                     }
                 }
                 Ok(_) => return "not a pictures.push".to_string(),
