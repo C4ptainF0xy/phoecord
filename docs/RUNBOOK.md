@@ -307,11 +307,12 @@ A theme's `[elements]` CSS (`docs/element-rules.md`) is applied by the loader as
 
 ## 3l. Android
 
-In beta since 1.6.2. It runs in Discord Phoenix, which the patched app starts by itself since 1.6.3 (5.1.5).
+In beta since 1.6.2. It needs Discord Phoenix on the phone, and so Nitro for now.
 
 | Symptom | What to do |
 |:---|:---|
-| Nothing of PhoeCord shows, right after the installation | Is it Phoenix? In Discord's settings open **Phoenix**, **Switch to Phoenix**. PhoeCord does not run in the old client. Without Nitro there is no such page; then the patcher has to choose Phoenix (5.1.5): `phoecord-android-patcher` prints "Phoenix without Nitro: not on this build" when it does not know this Discord |
+| "No Access. This account does not have access to Phoenix", and "Switch Back" does nothing | PhoeCord 1.6.3 or 1.6.4 made this app, for an account without Nitro. Install again with 1.6.5 or newer: the old client opens |
+| Nothing of PhoeCord shows, right after the installation | Is it Phoenix? In Discord's settings open **Phoenix**, **Switch to Phoenix**. PhoeCord does not run in the old client. Without Nitro there is no Phoenix yet (5.1.5) |
 | PhoeCord is gone after a crash | After crashes Discord goes back to its old client by itself. Settings, **Phoenix**, **Switch to Phoenix** brings Phoenix and PhoeCord back |
 | Every plugin is off | Two starts in a row crashed, so PhoeCord switched them off. Switch them on again one by one, the newest last |
 | No **PhoeCord** row in Discord's settings | `/phoecord plugins` and `/phoecord toggle` in any chat do the same. Restart Discord for the row |

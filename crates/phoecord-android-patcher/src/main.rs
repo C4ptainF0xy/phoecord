@@ -47,9 +47,7 @@ fn run() -> anyhow::Result<()> {
             println!("Phoenix without Nitro: classes.dex patched to choose it on its own");
         }
         Progress::PhoenixForced { found: false } => {
-            println!(
-                "Phoenix without Nitro: not on this build, Nitro is still needed to turn it on"
-            );
+            println!("Phoenix without Nitro: not used, Nitro is still needed to turn Phoenix on");
         }
         _ => {}
     })?;

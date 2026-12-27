@@ -1,5 +1,7 @@
 # Phoenix without Nitro on Android (5.1.5)
 
+**Off since 1.6.5** (`FORCE_PHOENIX` in `src/lib.rs`). A signed-in account without Nitro gets "No Access" in Phoenix, and "Switch Back" does nothing: it writes `launch_client` = `legacy`, which the patched reader never looks at ([#1445](https://github.com/Nanda070/phoecord/issues/1445), 361205 in the emulator, 2026-12-27). Everything below is about the patch itself.
+
 The first-by-hand check: is the switch alone enough, does the old client set it back, is there a
 second check inside Phoenix or on the server. Done on 359.24 Stable, Android 15 arm64 emulator on
 an Apple Silicon Mac, `main`'s patcher and loader rebuilt for this check.

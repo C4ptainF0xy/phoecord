@@ -310,7 +310,7 @@ pub fn merge<R: Read + Seek>(
             // Phoenix without Nitro (5.1.5): not every build has the one method this patches,
             // the same as a locator in `phoecord-sigs` may miss on one; left alone either way,
             // the generic path below takes it through unchanged.
-            if is_classes_dex(&entry.name) {
+            if crate::FORCE_PHOENIX && is_classes_dex(&entry.name) {
                 let mut dex = read(file, &entry.name, MAX_DEX)?.context("just listed")?;
                 if dex.starts_with(b"dex\n") && crate::dex::force_phoenix(&mut dex)? {
                     writer.stored(&entry.name, dex)?;

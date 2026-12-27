@@ -26,6 +26,10 @@ mod bytes;
 /// `classes*.dex`'s reader of `launch_client` in `PhoenixLaunch` (5.1.5), the one copy `files.rs` and `one.rs` both
 /// use: no dependency beyond `ring`, already here for signing, so it builds for a browser too.
 mod dex;
+/// Whether [`dex::force_phoenix`] is used. Off since 1.6.5: Phoenix then starts for an account
+/// without Nitro too, which gets "No Access" there after the sign-in, and its "Switch Back" does
+/// nothing, since the patched reader ignores what it writes (#1445).
+const FORCE_PHOENIX: bool = false;
 mod edit;
 #[cfg(not(target_family = "wasm"))]
 mod files;

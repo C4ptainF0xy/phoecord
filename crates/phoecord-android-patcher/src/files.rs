@@ -134,7 +134,11 @@ pub fn patch(job: &Job<'_>, mut progress: impl FnMut(Progress<'_>)) -> anyhow::R
     inputs::refuse_overwrite(&outputs, &read)?;
     apk::check_loader(job.loader)?;
     let (target, libapp) = target(job.apks)?;
-    let dex = force_phoenix(job.apks)?;
+    let dex = if crate::FORCE_PHOENIX {
+        force_phoenix(job.apks)?
+    } else {
+        None
+    };
     progress(Progress::PhoenixForced {
         found: dex.is_some(),
     });
