@@ -519,6 +519,7 @@ const PREVIOUS: &[(&str, &[&str])] = &[
             "b1fb06c95e229a58557e0b7965625db92aa2aac45507e49fb2cb8a1166b66e64",
             "b332bbeb67dc5ee096025fe141fd4b443788927cfc05ca586154eca0a8f1253f",
             "f525dfab2e0729ba6eec1f9ea350bbf78e470f4ee0b27e02afaaf16c4606adae",
+            "a75f79add697ce1bb9e4881812bc20ea138bc16301f018ea51defdbe49c3f9ea",
         ],
     ),
     // system24, new in the release after 1.3.8.
@@ -552,7 +553,10 @@ const PREVIOUS: &[(&str, &[&str])] = &[
     // Three BetterDiscord themes, new in 1.6.0.
     (
         "dark-matter",
-        &["169f90e6ba17838e257ab8c7a5d68311ad72450e72f424be81050bd9cab62b57"],
+        &[
+            "169f90e6ba17838e257ab8c7a5d68311ad72450e72f424be81050bd9cab62b57",
+            "30c0053f701db759a287f712f6d21dda302e52b769ccd7bbfafc208f09ab03f8",
+        ],
     ),
     (
         "discord-plus",
@@ -560,7 +564,10 @@ const PREVIOUS: &[(&str, &[&str])] = &[
     ),
     (
         "not-another-anime-theme",
-        &["92cf4a0259ab8739f48ec5a36686f2f00def2288166a4846d79899d46f6933ad"],
+        &[
+            "92cf4a0259ab8739f48ec5a36686f2f00def2288166a4846d79899d46f6933ad",
+            "5357407a568958a7c8b33053804f5d3a1a12e4116c0504a690fe54c7aa611047",
+        ],
     ),
 ];
 
